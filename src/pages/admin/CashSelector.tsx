@@ -54,6 +54,11 @@ export function CashSelector() {
         setIsLoading(true);
         const branchesData = await getBranches();
         setBranches(branchesData);
+        // Con una sola sucursal no se elige: se usa esa
+        if (branchesData.length === 1) {
+          setSelectedBranch(branchesData[0]);
+          return;
+        }
         // Con la sucursal activa ya elegida no hace falta volver a pedirla,
         // salvo que se llegue desde "Cambiar caja"
         if (!elegirOtra) {
@@ -157,9 +162,9 @@ export function CashSelector() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Panel izquierdo - Selección de Sucursal */}
-        <div className="space-y-4">
+      <div className={cn("grid grid-cols-1 gap-8", branches.length > 1 && "lg:grid-cols-2")}>
+        {/* Panel izquierdo - Selección de Sucursal (no se muestra si hay una sola) */}
+        <div className={branches.length > 1 ? "space-y-4" : "hidden"}>
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <h2 className="text-lg font-semibold flex items-center gap-2">

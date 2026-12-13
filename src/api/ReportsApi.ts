@@ -491,7 +491,7 @@ export interface EmpleadoReporte {
   sucursalNombres: string[];
   sueldoBase: number;
   comision: number;
-  tipo: "normal" | "zumba";
+  tipo: "normal";
   tieneHuella: boolean;
   activo: boolean;
 }
@@ -515,7 +515,7 @@ export interface AtrasoEmpleado {
 export interface PagoMensualInfo {
   empleadoId: string;
   empleadoNombre: string;
-  tipo: "normal" | "zumba";
+  tipo: "normal";
   sueldoBase: number;
   comision: number;
   sueldoNeto: number;
@@ -524,13 +524,6 @@ export interface PagoMensualInfo {
   valorComision?: number;
 }
 
-export interface ReporteZumba {
-  id: string;
-  fecha: string;
-  instructorId: string;
-  instructorNombre: string;
-  numeroPersonas: number;
-}
 
 // ============================================
 // FUNCIONES: REPORTE DE EMPLEADOS
@@ -606,23 +599,6 @@ export const actualizarSueldoEmpleado = async (
   }
 };
 
-export const getReportesZumba = async (
-  mes: string,
-  instructorId?: string
-): Promise<ReporteZumba[]> => {
-  try {
-    const params: any = { mes };
-    if (instructorId) params.instructorId = instructorId;
-
-    const response = await api.get<ReporteZumba[]>("/reports/zumba", {
-      params,
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching reportes zumba:", error);
-    throw new Error("No se pudieron cargar los reportes de zumba");
-  }
-};
 
 export const getMovimientosFechasInscripcion = async (
   fechaInicio: string,

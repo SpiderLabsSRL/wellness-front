@@ -28,13 +28,13 @@ import {
   MapPin,
   Image,
   LayoutDashboard,
-  Music,
   ChevronRight,
   ChevronLeft,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
   Building2,
+  ConciergeBell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +47,7 @@ import wellnessLogo from "@/assets/wellness-logo-dark.png";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { SellProducts } from "@/pages/admin/SellProducts";
 import { SucursalSelectorDialog } from "@/pages/admin/SucursalSelectorDialog";
+import { useSucursales } from "@/hooks/useSucursales";
 
 interface SidebarItem {
   title: string;
@@ -160,9 +161,9 @@ const additionalSidebarItems: SidebarItem[] = [
     roles: ["recepcionista", "admin"],
   },
   {
-    title: "Zumba",
-    icon: Music,
-    path: "/admin/zumba",
+    title: "Recordatorios",
+    icon: MessageSquare,
+    path: "/admin/reminders",
     roles: ["recepcionista", "admin"],
   },
 ];
@@ -194,6 +195,9 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useUser();
+  // Con una sola sucursal no hay nada que cambiar
+  const { unica: sucursalUnica } = useSucursales();
+  const puedeCambiarSucursal = !sucursalUnica;
 
   const lastReadRef = useRef<number>(0);
   const processingRef = useRef<boolean>(false);
@@ -456,7 +460,35 @@ export function AdminLayout() {
   const filteredAdditionalItems = filterItemsByRole(additionalSidebarItems);
   const filteredReportsItems = filterItemsByRole(reportsSubmenuItems);
 
+  const ordenRecepcion = [
+    "Control de Acceso",
+    "Inscribir",
+    "Pagos Pendientes",
+    "Vender Producto",
+    "Nueva Transacción",
+    "Recordatorios",
+  ];
+  // Admin: primero administración y abajo el grupo "Opciones de recepción"
+  const esAdmin = user?.rol === "admin";
+  const receptionItems = esAdmin
+    ? ordenRecepcion
+        .map((t) => filteredAdditionalItems.find((i) => i.title === t))
+        .filter((i): i is SidebarItem => i !== undefined)
+    : [];
+  const enRecepcion = receptionItems.some((i) => location.pathname === i.path);
+  const [receptionOpen, setReceptionOpen] = useState<boolean>(
+    () => localStorage.getItem("sidebarRecepcionAbierta") === "1",
+  );
+  const toggleReception = () => {
+    setReceptionOpen((v) => {
+      localStorage.setItem("sidebarRecepcionAbierta", v ? "0" : "1");
+      return !v;
+    });
+  };
+  const mostrarRecepcion = receptionOpen || enRecepcion;
+
   const getCurrentItems = () => {
+    if (esAdmin) return filteredMainItems;
     if (user?.rol === "recepcionista") {
       const ordenRecepcionista = [
         "Control de Acceso",
@@ -467,7 +499,7 @@ export function AdminLayout() {
         "Vender Producto",
         "Control de Ventas",
         "Nueva Transacción",
-        "Zumba",
+        "Recordatorios",
       ];
       const todosItems = [...filteredMainItems, ...filteredAdditionalItems];
       return ordenRecepcionista
@@ -632,6 +664,76 @@ export function AdminLayout() {
             );
           })}
         </div>
+
+        {receptionItems.length > 0 && (
+          <div className="pt-3 mt-3 border-t border-border">
+            {sidebarCollapsed ? (
+              <div className="space-y-2">
+                {receptionItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.path}
+                      onClick={() => handleItemClick(item)}
+                      className={`w-full flex items-center justify-center px-2 py-3 rounded-lg gym-transition ${
+                        isActivePath(item.path)
+                          ? "bg-primary text-primary-foreground gym-glow"
+                          : "hover:bg-muted text-foreground hover:text-accent-foreground"
+                      }`}
+                      title={item.title}
+                    >
+                      <Icon size={20} className="flex-shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <>
+                <button
+                  onClick={toggleReception}
+                  aria-expanded={mostrarRecepcion}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-left gym-transition hover:bg-muted text-muted-foreground hover:text-foreground"
+                >
+                  <ConciergeBell size={18} className="flex-shrink-0" />
+                  <span className="text-xs font-semibold uppercase tracking-wider flex-1">
+                    Opciones de recepción
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className={`transition-transform duration-200 ${
+                      mostrarRecepcion ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {mostrarRecepcion && (
+                  <div className="mt-1 space-y-1 animate-in fade-in slide-in-from-top-1 duration-200">
+                    {receptionItems.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = isActivePath(item.path);
+                      return (
+                        <button
+                          key={item.path}
+                          onClick={() => handleItemClick(item)}
+                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left gym-transition ${
+                            isActive
+                              ? "bg-primary text-primary-foreground gym-glow"
+                              : "hover:bg-muted text-foreground hover:text-accent-foreground"
+                          }`}
+                        >
+                          <Icon size={20} className="flex-shrink-0" />
+                          <span className="font-medium text-sm md:text-base flex-1">
+                            {item.title}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </nav>
 
       {!sidebarCollapsed && (
@@ -712,17 +814,26 @@ export function AdminLayout() {
 
         <div className="flex items-center gap-4">
           {user?.rol === "admin" && user?.sucursalNombre && (
-            <button
-              onClick={() => setSucursalSelectorOpen(true)}
-              className="hidden md:flex items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary px-3 py-1.5 rounded-full border border-primary/30 transition-colors"
-              title="Cambiar sucursal activa"
-            >
-              <Building2 size={14} />
-              <span className="text-xs font-semibold">
-                {user.sucursalNombre}
+            puedeCambiarSucursal ? (
+              <button
+                onClick={() => setSucursalSelectorOpen(true)}
+                className="hidden md:flex items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary px-3 py-1.5 rounded-full border border-primary/30 transition-colors"
+                title="Cambiar sucursal activa"
+              >
+                <Building2 size={14} />
+                <span className="text-xs font-semibold">
+                  {user.sucursalNombre}
+                </span>
+                <ChevronDown size={12} />
+              </button>
+            ) : (
+              <span className="hidden md:flex items-center gap-2 bg-primary/10 text-primary px-3 py-1.5 rounded-full border border-primary/30">
+                <Building2 size={14} />
+                <span className="text-xs font-semibold">
+                  {user.sucursalNombre}
+                </span>
               </span>
-              <ChevronDown size={12} />
-            </button>
+            )
           )}
 
           <div className="relative user-menu-container hidden md:block">
@@ -764,7 +875,7 @@ export function AdminLayout() {
             {userMenuOpen && (
               <div className="absolute right-0 mt-2 w-56 bg-card rounded-lg shadow-lg border border-border overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                 <div className="p-2 space-y-1">
-                  {user?.rol === "admin" && (
+                  {user?.rol === "admin" && puedeCambiarSucursal && (
                     <button
                       onClick={() => {
                         setSucursalSelectorOpen(true);
@@ -833,7 +944,7 @@ export function AdminLayout() {
                       </p>
                     )}
                   </div>
-                  {user?.rol === "admin" && (
+                  {user?.rol === "admin" && puedeCambiarSucursal && (
                     <button
                       onClick={() => {
                         setSucursalSelectorOpen(true);

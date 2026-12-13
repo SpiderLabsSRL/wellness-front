@@ -30,8 +30,10 @@ import { ReporteServicios } from "./pages/admin/ReporteServicios";
 import { ReporteProductos } from "./pages/admin/ReporteProductos";
 import { ReporteEmpleados } from "./pages/admin/ReporteEmpleados";
 import { Cupones } from "./pages/admin/Cupones";
-import { Zumba } from "./pages/admin/Zumba";
+import { RemindersAdmin } from "./pages/admin/RemindersAdmin";
 import { SucursalSelectorDialog } from "@/pages/admin/SucursalSelectorDialog";
+import { obtenerSucursalesActivas } from "@/hooks/useSucursales";
+import { setActiveSucursal } from "@/api/loginapi";
 
 const queryClient = new QueryClient();
 
@@ -45,34 +47,58 @@ const LoadingSpinner = () => (
 );
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
-  const { user, isLoading } = useUser();
+  const { user, isLoading, refreshUser } = useUser();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [showSucursalSelector, setShowSucursalSelector] = useState(false);
+  const [eligiendoSucursal, setEligiendoSucursal] = useState(false);
 
   useEffect(() => {
     const token = sessionStorage.getItem("token");
     const userData = sessionStorage.getItem("userData");
 
+    let datos: { rol?: string; idsucursal?: number | null } | null = null;
     if (user) {
-      setIsAuthenticated(true);
-      // 🆕 Si admin sin sucursal, mostrar selector
-      if (user.rol === "admin" && !user.idsucursal) {
-        setShowSucursalSelector(true);
-      } else {
-        setShowSucursalSelector(false);
-      }
+      datos = user;
     } else if (token && userData) {
-      setIsAuthenticated(true);
-      const parsed = JSON.parse(userData);
-      if (parsed.rol === "admin" && !parsed.idsucursal) {
-        setShowSucursalSelector(true);
-      } else {
-        setShowSucursalSelector(false);
-      }
-    } else {
-      setIsAuthenticated(false);
+      datos = JSON.parse(userData);
     }
-  }, [user]);
+
+    if (!datos) {
+      setIsAuthenticated(false);
+      return;
+    }
+    setIsAuthenticated(true);
+
+    // Admin sin sucursal: si hay una sola se elige sola; si hay varias, se pregunta
+    if (datos.rol !== "admin" || datos.idsucursal) {
+      setShowSucursalSelector(false);
+      setEligiendoSucursal(false);
+      return;
+    }
+    let vigente = true;
+    setEligiendoSucursal(true);
+    obtenerSucursalesActivas()
+      .then((sucursales) => {
+        if (!vigente) return;
+        if (sucursales.length === 1) {
+          setActiveSucursal(sucursales[0].id, sucursales[0].nombre);
+          setShowSucursalSelector(false);
+          setEligiendoSucursal(false);
+          refreshUser();
+        } else {
+          setShowSucursalSelector(true);
+        }
+      })
+      .catch(() => vigente && setShowSucursalSelector(true))
+      .finally(() => vigente && setEligiendoSucursal(false));
+    return () => {
+      vigente = false;
+    };
+  }, [user, refreshUser]);
+
+  if (eligiendoSucursal) {
+    return <LoadingSpinner />;
+  }
 
   if (isLoading || isAuthenticated === null) {
     return <LoadingSpinner />;
@@ -178,7 +204,7 @@ const AppRoutes = () => {
         <Route path="sell" element={<SellProducts />} />
         <Route path="sales" element={<SalesControl />} />
         <Route path="transaction" element={<NewTransaction />} />
-        <Route path="zumba" element={<Zumba />} />
+        <Route path="reminders" element={<RemindersAdmin />} />
         <Route element={<SoloAdmin />}>
           <Route path="services" element={<Services />} />
           <Route path="cash" element={<CashSelector />} />

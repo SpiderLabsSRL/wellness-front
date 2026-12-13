@@ -94,6 +94,8 @@ export function Services() {
       s.sucursales.map(String).includes(filtroSucursal)
   );
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
+  // Con una sola sucursal no se elige: el servicio queda en esa
+  const unaSucursal = sucursales.length === 1 ? sucursales[0] : null;
   const [serviceTypes, setServiceTypes] = useState<ServiceType[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isAddTypeDialogOpen, setIsAddTypeDialogOpen] = useState(false);
@@ -130,6 +132,23 @@ export function Services() {
   }>({ open: false, service: null });
   const [loadingButtons, setLoadingButtons] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (
+      unaSucursal &&
+      (formData.sucursales.length !== 1 ||
+        formData.sucursales[0] !== unaSucursal.id.toString() ||
+        formData.multisucursal)
+    ) {
+      setFormData((prev) => ({
+        ...prev,
+        sucursales: [unaSucursal.id.toString()],
+        multisucursal: false,
+        sucursalesMultisucursal: [],
+      }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unaSucursal, formData.sucursales, formData.multisucursal]);
 
   useEffect(() => {
     loadData();
@@ -1077,7 +1096,7 @@ export function Services() {
 
               <Separator />
 
-              <div className="space-y-2">
+              <div className={unaSucursal ? "hidden" : "space-y-2"}>
                 <Label className="flex items-center">
                   <MapPin className="h-4 w-4 mr-2" />
                   Sucursales donde estará disponible el servicio{" "}
@@ -1109,7 +1128,7 @@ export function Services() {
                 </div>
               </div>
 
-              <div className="flex items-center space-x-2 py-2">
+              <div className={unaSucursal ? "hidden" : "flex items-center space-x-2 py-2"}>
                 <Switch
                   id="multisucursal"
                   checked={formData.multisucursal}
@@ -1891,7 +1910,7 @@ export function Services() {
 
                           <Separator />
 
-                          <div className="space-y-2">
+                          <div className={unaSucursal ? "hidden" : "space-y-2"}>
                             <Label className="flex items-center">
                               <MapPin className="h-4 w-4 mr-2" />
                               Sucursales donde estará disponible el
@@ -1926,7 +1945,7 @@ export function Services() {
                             </div>
                           </div>
 
-                          <div className="flex items-center space-x-2 py-2">
+                          <div className={unaSucursal ? "hidden" : "flex items-center space-x-2 py-2"}>
                             <Switch
                               id="editMultisucursal"
                               checked={formData.multisucursal}
@@ -2747,7 +2766,7 @@ export function Services() {
 
                               <Separator />
 
-                              <div className="space-y-2">
+                              <div className={unaSucursal ? "hidden" : "space-y-2"}>
                                 <Label className="flex items-center">
                                   <MapPin className="h-4 w-4 mr-2" />
                                   Sucursales donde estará disponible el
@@ -2782,7 +2801,7 @@ export function Services() {
                                 </div>
                               </div>
 
-                              <div className="flex items-center space-x-2 py-2">
+                              <div className={unaSucursal ? "hidden" : "flex items-center space-x-2 py-2"}>
                                 <Switch
                                   id="editMultisucursal"
                                   checked={formData.multisucursal}

@@ -153,7 +153,7 @@ function FiltrosCompactos({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {user?.rol === "admin" && (
+      {user?.rol === "admin" && sucursales.length > 1 && (
         <div className="flex items-center gap-2">
           <Building2 className="h-4 w-4 text-primary" />
           <Select value={selectedSucursal} onValueChange={onSucursalChange}>

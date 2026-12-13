@@ -93,3 +93,31 @@ ALTER TABLE movimientos_fechas_inscripcion ADD COLUMN IF NOT EXISTS motivo TEXT;
 CREATE INDEX IF NOT EXISTS idx_inscripciones_activas_persona_sucursal
     ON inscripciones(persona_id, sucursal_id)
     WHERE estado = 1 AND estado_inscripcion = 'activo';
+
+-- ============================================
+-- Recordatorios (bienvenida y vencimiento): registro de lo enviado
+-- ============================================
+CREATE TABLE IF NOT EXISTS recordatorios_enviados (
+    id SERIAL PRIMARY KEY,
+    inscripcion_id INTEGER NOT NULL REFERENCES inscripciones(id) ON DELETE CASCADE,
+    persona_id INTEGER NOT NULL REFERENCES personas(id) ON DELETE CASCADE,
+    sucursal_id INTEGER NOT NULL REFERENCES sucursales(id) ON DELETE CASCADE,
+    tipo VARCHAR(15) NOT NULL CHECK (tipo IN ('bienvenida', 'vencimiento')),
+    usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    fecha TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE (inscripcion_id, tipo)
+);
+CREATE INDEX IF NOT EXISTS idx_recordatorios_persona_sucursal_tipo ON recordatorios_enviados(persona_id, sucursal_id, tipo);
+
+-- ============================================
+-- Se elimina Zumba
+-- ============================================
+DROP TABLE IF EXISTS reportes_zumba;
+DELETE FROM tipos_servicio ts
+WHERE ts.nombre = 'Zumba'
+  AND NOT EXISTS (SELECT 1 FROM servicios s WHERE s.tipo_servicio_id = ts.id);
+-- Si quedara algún empleado con rol zumba, pasa a entrenador
+UPDATE empleados SET rol = 'entrenador' WHERE rol = 'zumba';
+ALTER TABLE empleados DROP CONSTRAINT IF EXISTS empleados_rol_check;
+ALTER TABLE empleados ADD CONSTRAINT empleados_rol_check
+    CHECK (rol IN ('admin', 'recepcionista', 'entrenador', 'limpieza', 'lactobar'));

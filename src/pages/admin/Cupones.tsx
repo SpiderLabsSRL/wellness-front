@@ -98,6 +98,8 @@ export function Cupones() {
   const [todosCupones, setCupones] = useState<Cupon[]>([]);
   const [filtroSucursal, setFiltroSucursal] = useState<string>(sucursalActiva);
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
+  // Con una sola sucursal no se elige: el cupón queda en esa
+  const unaSucursal = sucursales.length === 1 ? sucursales[0] : null;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editandoCupon, setEditandoCupon] = useState<Cupon | null>(null);
   const [copiado, setCopiado] = useState<string | null>(null);
@@ -119,6 +121,17 @@ export function Cupones() {
   });
 
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (
+      unaSucursal &&
+      (formData.sucursalesIds.length !== 1 ||
+        formData.sucursalesIds[0] !== unaSucursal.id)
+    ) {
+      setFormData((prev) => ({ ...prev, sucursalesIds: [unaSucursal.id] }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unaSucursal, formData.sucursalesIds]);
 
   useEffect(() => {
     loadData();
@@ -799,7 +812,7 @@ export function Cupones() {
               {/* ============================================ */}
               {/* SECCIÓN: Sucursales */}
               {/* ============================================ */}
-              <div className="space-y-4 p-3 bg-muted/30 rounded-lg">
+              <div className={unaSucursal ? "hidden" : "space-y-4 p-3 bg-muted/30 rounded-lg"}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-primary" />

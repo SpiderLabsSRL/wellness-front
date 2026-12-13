@@ -1,176 +1,217 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+// src/pages/admin/RemindersAdmin.tsx
+// Recordatorios por WhatsApp: bienvenida a los nuevos y aviso de vencimiento.
+// Al enviar, el recordatorio queda registrado y la persona sale de la lista.
+import { useCallback, useEffect, useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  Send, 
+import {
+  CalendarClock,
   Edit,
   Loader2,
-  RefreshCw
+  PartyPopper,
+  Phone,
+  RefreshCw,
+  Send,
 } from "lucide-react";
-import { 
-  getNewMembers, 
-  getExpiringMembers, 
-  sendWhatsAppMessage,
-  type NewMember,
+import {
+  abrirWhatsApp,
+  getExpiringMembers,
+  getNewMembers,
+  marcarRecordatorioEnviado,
   type ExpiringMember,
-  type BirthdayMember
+  type NewMember,
+  type TipoRecordatorio,
 } from "@/api/RemindersAdminapi";
-import { getStoredUserData } from "@/api/loginapi";
+import { useUser } from "@/contexts/UserContext";
+
+type Recordatorio = NewMember | ExpiringMember;
 
 export function RemindersAdmin() {
-  const [newMembers, setNewMembers] = useState<NewMember[]>([]);
-  const [expiringMembers, setExpiringMembers] = useState<ExpiringMember[]>([]);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingMember, setEditingMember] = useState<NewMember | ExpiringMember | BirthdayMember | null>(null);
-  const [editingMessage, setEditingMessage] = useState('');
-  const [editingType, setEditingType] = useState<'bienvenida' | 'vencimiento'>('bienvenida');
-  const [loading, setLoading] = useState({
-    newMembers: true,
-    expiringMembers: true,
-    birthdayMembers: true
-  });
-  const [currentSucursalId, setCurrentSucursalId] = useState<number | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-
+  const { user } = useUser();
+  const sucursalId = user?.idsucursal ? Number(user.idsucursal) : null;
   const { toast } = useToast();
 
-  useEffect(() => {
-    // Obtener la sucursal del usuario actual
-    const userData = getStoredUserData();
-    console.log("Datos de usuario:", userData);
-    
-    if (userData && userData.idsucursal) {
-      setCurrentSucursalId(userData.idsucursal);
-      loadData(userData.idsucursal);
-    } else {
-      toast({
-        title: "Error",
-        description: "No se pudo identificar la sucursal actual",
-        variant: "destructive"
-      });
-      setLoading({ newMembers: false, expiringMembers: false, birthdayMembers: false });
-    }
-  }, []);
+  const [newMembers, setNewMembers] = useState<NewMember[]>([]);
+  const [expiringMembers, setExpiringMembers] = useState<ExpiringMember[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState<string | null>(null);
 
-  const loadData = async (sucursalId: number) => {
+  const [editando, setEditando] = useState<{
+    item: Recordatorio;
+    tipo: TipoRecordatorio;
+  } | null>(null);
+  const [textoEditado, setTextoEditado] = useState("");
+
+  const cargar = useCallback(async () => {
+    if (!sucursalId) return;
+    setCargando(true);
     try {
-      setRefreshing(true);
-      setLoading({ newMembers: true, expiringMembers: true, birthdayMembers: true });
-      
-      console.log("Cargando datos para sucursal:", sucursalId);
-      
-      const [newMembersData, expiringMembersData] = await Promise.all([
+      const [nuevos, porVencer] = await Promise.all([
         getNewMembers(sucursalId),
         getExpiringMembers(sucursalId),
       ]);
-      
-      setNewMembers(newMembersData);
-      setExpiringMembers(expiringMembersData);
+      setNewMembers(nuevos);
+      setExpiringMembers(porVencer);
     } catch (error: any) {
-      console.error("Error al cargar datos:", error);
       toast({
         title: "Error",
-        description: error.message || "Error al cargar los datos",
-        variant: "destructive"
+        description: error.message || "No se pudieron cargar los recordatorios",
+        variant: "destructive",
       });
     } finally {
-      setLoading({ newMembers: false, expiringMembers: false, birthdayMembers: false });
-      setRefreshing(false);
+      setCargando(false);
     }
+  }, [sucursalId, toast]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const abrirEditor = (item: Recordatorio, tipo: TipoRecordatorio) => {
+    setEditando({ item, tipo });
+    setTextoEditado(item.mensaje);
   };
 
-  const handleEditMessage = (member: NewMember | ExpiringMember | BirthdayMember, type: 'bienvenida' | 'vencimiento') => {
-    setEditingMember(member);
-    setEditingMessage(member.mensaje);
-    setEditingType(type);
-    setIsEditDialogOpen(true);
-  };
-
-  const handleSaveMessage = () => {
-    if (!editingMessage.trim()) {
+  const guardarMensaje = () => {
+    if (!editando) return;
+    const mensaje = textoEditado.trim();
+    if (!mensaje) {
       toast({
         title: "Error",
         description: "El mensaje no puede estar vacío",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-
-    if (editingType === 'bienvenida') {
-      setNewMembers(prev => prev.map(member =>
-        member.id === editingMember?.id ? { ...member, mensaje: editingMessage } : member
-      ));
-    } else if (editingType === 'vencimiento') {
-      setExpiringMembers(prev => prev.map(member =>
-        member.id === editingMember?.id ? { ...member, mensaje: editingMessage } : member
-      ));
-    }
-
-    toast({
-      title: "Éxito",
-      description: "Mensaje actualizado correctamente"
-    });
-
-    setIsEditDialogOpen(false);
-    setEditingMember(null);
-    setEditingMessage('');
+    const cambiar = <T extends Recordatorio>(lista: T[]) =>
+      lista.map((m) => (m.id === editando.item.id ? { ...m, mensaje } : m));
+    if (editando.tipo === "bienvenida") setNewMembers(cambiar);
+    else setExpiringMembers(cambiar);
+    setEditando(null);
   };
 
-  const sendMessage = async (member: NewMember | ExpiringMember | BirthdayMember, type: 'bienvenida' | 'vencimiento') => {
-    try {
-      // Limpiar el número de teléfono (eliminar espacios y caracteres especiales)
-      const cleanPhone = member.telefono.replace(/\D/g, '');
-      
-      // Enviar mensaje a través de WhatsApp Web
-      await sendWhatsAppMessage(cleanPhone, member.mensaje);
-      
+  const enviar = async (item: Recordatorio, tipo: TipoRecordatorio) => {
+    if (!sucursalId) return;
+    if (!item.telefono) {
       toast({
-        title: "Mensaje preparado",
-        description: `Mensaje de ${type} preparado para ${member.nombre}. Se abrirá WhatsApp Web.`
+        title: "Sin teléfono",
+        description: `${item.nombre} no tiene un número registrado`,
+        variant: "destructive",
+      });
+      return;
+    }
+    // Se abre WhatsApp en el mismo clic (si no, el navegador lo bloquea)
+    abrirWhatsApp(item.telefono, item.mensaje);
+    setEnviando(item.id);
+    try {
+      await marcarRecordatorioEnviado(sucursalId, item.inscripcionId, tipo);
+      if (tipo === "bienvenida") {
+        setNewMembers((l) => l.filter((m) => m.id !== item.id));
+      } else {
+        setExpiringMembers((l) => l.filter((m) => m.id !== item.id));
+      }
+      toast({
+        title: "Recordatorio enviado",
+        description: `${item.nombre} ya no aparecerá en esta lista`,
+        variant: "success",
       });
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Error al preparar el mensaje",
-        variant: "destructive"
+        description: error.message,
+        variant: "destructive",
       });
+    } finally {
+      setEnviando(null);
     }
   };
 
-  const renderLoadingState = () => (
-    <div className="flex justify-center items-center p-8">
-      <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      <span className="ml-2">Cargando...</span>
+  const Fila = ({
+    item,
+    tipo,
+    detalle,
+  }: {
+    item: Recordatorio;
+    tipo: TipoRecordatorio;
+    detalle: React.ReactNode;
+  }) => (
+    <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 space-y-1">
+        <p className="font-medium">{item.nombre}</p>
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Phone className="h-3.5 w-3.5" />
+          {item.telefono || "Sin teléfono"}
+          <span className="mx-1">·</span>
+          {item.servicio}
+        </p>
+        {detalle}
+      </div>
+      <div className="flex flex-shrink-0 gap-2">
+        <Button variant="outline" size="sm" onClick={() => abrirEditor(item, tipo)}>
+          <Edit className="mr-1 h-4 w-4" />
+          Editar mensaje
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => enviar(item, tipo)}
+          disabled={enviando === item.id || !item.telefono}
+        >
+          {enviando === item.id ? (
+            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+          ) : (
+            <Send className="mr-1 h-4 w-4" />
+          )}
+          Enviar
+        </Button>
+      </div>
     </div>
   );
 
-  const renderEmptyState = (message: string) => (
-    <div className="text-center p-8 text-muted-foreground">
-      {message}
+  const Vacio = ({ texto }: { texto: string }) => (
+    <div className="p-8 text-center text-muted-foreground">{texto}</div>
+  );
+
+  const Cargando = () => (
+    <div className="flex items-center justify-center p-8">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <span className="ml-2">Cargando...</span>
     </div>
   );
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold text-primary">Recordatorios WhatsApp</h1>
-          <p className="text-muted-foreground">Gestiona mensajes de bienvenida y recordatorios de vencimiento</p>
+          <p className="text-muted-foreground">
+            Mensajes de bienvenida y avisos de vencimiento. Lo que ya enviaste
+            no vuelve a aparecer.
+          </p>
         </div>
-        <Button 
-          onClick={() => currentSucursalId && loadData(currentSucursalId)} 
-          variant="outline"
-          disabled={refreshing}
-        >
-          {refreshing ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+        <Button onClick={cargar} variant="outline" disabled={cargando}>
+          {cargando ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
-            <RefreshCw className="w-4 h-4 mr-2" />
+            <RefreshCw className="mr-2 h-4 w-4" />
           )}
           Actualizar
         </Button>
@@ -178,142 +219,121 @@ export function RemindersAdmin() {
 
       <Tabs defaultValue="bienvenida" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="bienvenida">Bienvenida</TabsTrigger>
-          <TabsTrigger value="vencimiento">Vencimiento</TabsTrigger>
+          <TabsTrigger value="bienvenida" className="gap-2">
+            <PartyPopper className="h-4 w-4" />
+            Bienvenida
+            {newMembers.length > 0 && (
+              <Badge variant="secondary">{newMembers.length}</Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="vencimiento" className="gap-2">
+            <CalendarClock className="h-4 w-4" />
+            Vencimiento
+            {expiringMembers.length > 0 && (
+              <Badge variant="secondary">{expiringMembers.length}</Badge>
+            )}
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="bienvenida" className="space-y-4">
+        <TabsContent value="bienvenida">
           <Card>
             <CardHeader>
-              <CardTitle>Nuevos Miembros</CardTitle>
-              <CardDescription>Envía mensajes de bienvenida a nuevos miembros registrados hoy</CardDescription>
+              <CardTitle>Nuevos miembros</CardTitle>
+              <CardDescription>
+                Personas que se inscribieron por primera vez en los últimos 3 días
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              {loading.newMembers ? (
-                renderLoadingState()
+            <CardContent className="space-y-3">
+              {cargando ? (
+                <Cargando />
               ) : newMembers.length === 0 ? (
-                renderEmptyState("No hay nuevos miembros registrados hoy.")
+                <Vacio texto="No hay bienvenidas pendientes." />
               ) : (
-                <div className="space-y-4">
-                  {newMembers.map((member) => (
-                    <div key={member.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center gap-4">
-                        <div>
-                          <p className="font-medium">{member.nombre}</p>
-                          <p className="text-sm text-muted-foreground">{member.telefono}</p>
-                          <p className="text-sm text-muted-foreground">Servicio: {member.servicio}</p>
-                          <p className="text-sm text-muted-foreground">Registro: {member.fechaRegistro}</p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          onClick={() => handleEditMessage(member, 'bienvenida')}
-                        >
-                          <Edit className="w-4 h-4 mr-1" />
-                          Editar Mensaje
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          onClick={() => sendMessage(member, 'bienvenida')}
-                        >
-                          <Send className="w-4 h-4 mr-1" />
-                          Enviar
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                newMembers.map((m) => (
+                  <Fila
+                    key={m.id}
+                    item={m}
+                    tipo="bienvenida"
+                    detalle={
+                      <p className="text-sm text-muted-foreground">
+                        Inscrito el {m.fechaRegistro}
+                      </p>
+                    }
+                  />
+                ))
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="vencimiento" className="space-y-4">
+        <TabsContent value="vencimiento">
           <Card>
             <CardHeader>
-              <CardTitle>Membresías por Vencer</CardTitle>
-              <CardDescription>Envía recordatorios a miembros con membresías próximas a vencer</CardDescription>
+              <CardTitle>Membresías por vencer</CardTitle>
+              <CardDescription>
+                Vencen en los próximos 3 días y todavía no se renovaron
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              {loading.expiringMembers ? (
-                renderLoadingState()
+            <CardContent className="space-y-3">
+              {cargando ? (
+                <Cargando />
               ) : expiringMembers.length === 0 ? (
-                renderEmptyState("No hay membresías próximas a vencer en los próximos 3 días.")
+                <Vacio texto="No hay avisos de vencimiento pendientes." />
               ) : (
-                <div className="space-y-4">
-                  {expiringMembers.map((member) => (
-                    <div key={member.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center gap-4">
-                        <div>
-                          <p className="font-medium">{member.nombre}</p>
-                          <p className="text-sm text-muted-foreground">{member.telefono}</p>
-                          <p className="text-sm text-muted-foreground">Servicio: {member.servicio}</p>
-                          <p className="text-sm text-muted-foreground">Vence: {member.fechaVencimiento}</p>
-                          <p className={`text-sm font-medium ${member.diasRestantes <= 2 ? 'text-destructive' : 'text-warning'}`}>
-                            {member.diasRestantes} días restantes
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          onClick={() => handleEditMessage(member, 'vencimiento')}
+                expiringMembers.map((m) => (
+                  <Fila
+                    key={m.id}
+                    item={m}
+                    tipo="vencimiento"
+                    detalle={
+                      <p className="text-sm text-muted-foreground">
+                        Vence el {m.fechaVencimiento} ·{" "}
+                        <span
+                          className={
+                            m.diasRestantes <= 1
+                              ? "font-medium text-destructive"
+                              : "font-medium text-warning"
+                          }
                         >
-                          <Edit className="w-4 h-4 mr-1" />
-                          Editar Mensaje
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          onClick={() => sendMessage(member, 'vencimiento')}
-                        >
-                          <Send className="w-4 h-4 mr-1" />
-                          Enviar
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                          {m.diasRestantes === 0
+                            ? "vence hoy"
+                            : m.diasRestantes === 1
+                              ? "falta 1 día"
+                              : `faltan ${m.diasRestantes} días`}
+                        </span>
+                      </p>
+                    }
+                  />
+                ))
               )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
 
-      {/* Dialog para editar mensajes */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+      <Dialog open={!!editando} onOpenChange={(o) => !o && setEditando(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Editar Mensaje</DialogTitle>
+            <DialogTitle>Editar mensaje</DialogTitle>
             <DialogDescription>
-              Personaliza el mensaje antes de enviarlo a {editingMember?.nombre}
+              Personaliza el mensaje antes de enviarlo a {editando?.item.nombre}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="message">Mensaje</Label>
-              <Textarea
-                id="message"
-                value={editingMessage}
-                onChange={(e) => setEditingMessage(e.target.value)}
-                rows={4}
-                placeholder="Escribe tu mensaje aquí..."
-              />
-              <p className="text-sm text-muted-foreground">
-                Puedes personalizar el mensaje antes de enviarlo
-              </p>
-            </div>
+          <div className="grid gap-2 py-2">
+            <Label htmlFor="mensaje-recordatorio">Mensaje</Label>
+            <Textarea
+              id="mensaje-recordatorio"
+              value={textoEditado}
+              onChange={(e) => setTextoEditado(e.target.value)}
+              rows={5}
+            />
           </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditando(null)}>
               Cancelar
             </Button>
-            <Button onClick={handleSaveMessage}>
-              Guardar Mensaje
-            </Button>
-          </div>
+            <Button onClick={guardarMensaje}>Guardar mensaje</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

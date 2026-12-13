@@ -47,7 +47,7 @@ CREATE TABLE personas (
 CREATE TABLE empleados (
     id SERIAL PRIMARY KEY,
     persona_id INTEGER NOT NULL,
-    rol VARCHAR(20) CHECK (rol IN ('admin', 'recepcionista', 'entrenador', 'limpieza', 'zumba', 'lactobar')),
+    rol VARCHAR(20) CHECK (rol IN ('admin', 'recepcionista', 'entrenador', 'limpieza', 'lactobar')),
     sucursal_id INTEGER NULL,
     sueldo DECIMAL(10, 2) DEFAULT 0,
     comision DECIMAL(10, 2) DEFAULT NULL,
@@ -432,19 +432,18 @@ CREATE TABLE objetivos_mensuales (
 );
 
 -- ============================================================
--- 24. REPORTES ZUMBA
+-- 24. RECORDATORIOS ENVIADOS (bienvenida y vencimiento por WhatsApp)
+-- Una fila por inscripción y tipo: lo enviado ya no vuelve a aparecer
 -- ============================================================
-CREATE TABLE reportes_zumba (
+CREATE TABLE recordatorios_enviados (
     id SERIAL PRIMARY KEY,
-    fecha DATE NOT NULL UNIQUE,
-    instructor_id INTEGER NOT NULL,
-    numero_personas INTEGER NOT NULL CHECK (numero_personas >= 0),
-    registrado_por_id INTEGER NOT NULL,
-    registrado_en TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('America/La_Paz', NOW()),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('America/La_Paz', NOW()),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('America/La_Paz', NOW()),
-    FOREIGN KEY (instructor_id) REFERENCES empleados(id) ON DELETE RESTRICT,
-    FOREIGN KEY (registrado_por_id) REFERENCES empleados(id) ON DELETE RESTRICT
+    inscripcion_id INTEGER NOT NULL REFERENCES inscripciones(id) ON DELETE CASCADE,
+    persona_id INTEGER NOT NULL REFERENCES personas(id) ON DELETE CASCADE,
+    sucursal_id INTEGER NOT NULL REFERENCES sucursales(id) ON DELETE CASCADE,
+    tipo VARCHAR(15) NOT NULL CHECK (tipo IN ('bienvenida', 'vencimiento')),
+    usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    fecha TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE (inscripcion_id, tipo)
 );
 
 -- ============================================================
@@ -550,8 +549,7 @@ CREATE INDEX idx_cajas_estado_caja ON cajas(estado_caja);
 CREATE INDEX idx_objetivos_sucursal_mes ON objetivos_mensuales(sucursal_id, mes);
 CREATE INDEX idx_objetivos_mes ON objetivos_mensuales(mes);
 CREATE INDEX idx_objetivos_estado ON objetivos_mensuales(estado);
-CREATE INDEX idx_reportes_zumba_fecha ON reportes_zumba(fecha DESC);
-CREATE INDEX idx_reportes_zumba_instructor ON reportes_zumba(instructor_id);
+CREATE INDEX idx_recordatorios_persona_sucursal_tipo ON recordatorios_enviados(persona_id, sucursal_id, tipo);
 CREATE INDEX idx_mov_fechas_insc_inscripcion ON movimientos_fechas_inscripcion(inscripcion_id);
 CREATE INDEX idx_mov_fechas_insc_persona ON movimientos_fechas_inscripcion(persona_id);
 CREATE INDEX idx_mov_fechas_insc_usuario ON movimientos_fechas_inscripcion(usuario_id);
@@ -690,7 +688,6 @@ INSERT INTO usuarios (username, password_hash, empleado_id, estado) VALUES
 -- Tipos de servicio
 INSERT INTO tipos_servicio (nombre, estado) VALUES
 ('Gimnasio', 1),
-('Zumba', 1),
 ('Entrenamiento', 1);
 
 -- Suscripción

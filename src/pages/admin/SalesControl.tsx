@@ -429,6 +429,9 @@ export function SalesControl() {
   });
 
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
+  // Con una sola sucursal no se muestra el selector
+  const variasSucursales =
+    sucursales.filter((s) => s.id !== "all").length > 1;
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingEmpleados, setLoadingEmpleados] = useState(false);
@@ -1207,7 +1210,7 @@ export function SalesControl() {
                 </>
               )}
 
-              {esAdmin && (
+              {esAdmin && variasSucursales && (
                 <div className="space-y-1">
                   <Label className="text-[10px] md:text-xs text-muted-foreground">
                     Sucursal
@@ -1280,10 +1283,10 @@ export function SalesControl() {
             <div className="mt-3 pt-2 text-[10px] md:text-xs text-muted-foreground border-t flex flex-wrap items-center gap-1">
               <span>Filtros seleccionados:</span>
               <span>{getFilterDescription()}</span>
-              {selectedSucursal !== "all" && esAdmin && (
+              {selectedSucursal !== "all" && esAdmin && variasSucursales && (
                 <span>• {getSucursalNombre(selectedSucursal)}</span>
               )}
-              {selectedSucursal === "all" && esAdmin && (
+              {selectedSucursal === "all" && esAdmin && variasSucursales && (
                 <span>• Todas las sucursales</span>
               )}
               {selectedUsuario !== "all" && !esRecepcionista && (

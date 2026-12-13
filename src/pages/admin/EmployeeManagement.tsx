@@ -182,6 +182,19 @@ export function EmployeeManagement() {
   // ============================================
   // Pausar/Reanudar según estado del scanner
   // ============================================
+  // Con una sola sucursal no se elige: el trabajador queda en esa
+  const unaSucursal = branches.length === 1 ? branches[0] : null;
+  useEffect(() => {
+    if (
+      unaSucursal &&
+      formData.cargo !== "" &&
+      formData.sucursal_id !== unaSucursal.id
+    ) {
+      setFormData((prev) => ({ ...prev, sucursal_id: unaSucursal.id, caja_id: 0 }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unaSucursal, formData.cargo, formData.sucursal_id]);
+
   useEffect(() => {
     if (isScannerOpen) {
       pauseGlobalFingerprint();
@@ -928,7 +941,7 @@ export function EmployeeManagement() {
                     )}
                   </div>
 
-                  {formData.cargo !== "" && (
+                  {formData.cargo !== "" && !unaSucursal && (
                     <div className="grid gap-1">
                       <Label>
                         Sucursal <span className="text-red-500">*</span>

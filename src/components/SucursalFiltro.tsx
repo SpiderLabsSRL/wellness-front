@@ -1,5 +1,4 @@
 // src/components/SucursalFiltro.tsx
-import { useEffect, useState } from "react";
 import {
   Select,
   SelectContent,
@@ -7,8 +6,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getSucursalesActivas, Sucursal } from "@/api/sucursalesApi";
 import { getStoredUserData } from "@/api/loginapi";
+import { useSucursales } from "@/hooks/useSucursales";
 
 /** Sucursal en la que se está trabajando; "all" si no hay ninguna. */
 export const sucursalActiva = (): string =>
@@ -20,19 +19,17 @@ interface SucursalFiltroProps {
   className?: string;
 }
 
-/** Selector para ver otra sucursal o todas, sin cambiar la sucursal activa. */
+/** Selector para ver otra sucursal o todas, sin cambiar la sucursal activa.
+ *  No se muestra si el gimnasio tiene una sola sucursal. */
 export function SucursalFiltro({
   value,
   onChange,
   className = "w-full sm:w-[230px]",
 }: SucursalFiltroProps) {
-  const [sucursales, setSucursales] = useState<Sucursal[]>([]);
+  const { sucursales, unica, cargando } = useSucursales();
 
-  useEffect(() => {
-    getSucursalesActivas()
-      .then(setSucursales)
-      .catch((e) => console.error("Error cargando sucursales:", e));
-  }, []);
+  // Con una sola sucursal (o mientras se sabe) no hay nada que elegir
+  if (unica || cargando) return null;
 
   return (
     <Select value={value} onValueChange={onChange}>

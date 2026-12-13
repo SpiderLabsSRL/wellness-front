@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { MapPin, Loader2, Building2 } from "lucide-react";
-import { getSucursalesActivas, Sucursal } from "@/api/sucursalesApi";
+import { Sucursal } from "@/api/sucursalesApi";
+import { obtenerSucursalesActivas } from "@/hooks/useSucursales";
 import { setActiveSucursal } from "@/api/loginapi";
 import { useUser } from "@/contexts/UserContext";
 import { toast } from "@/hooks/use-toast";
@@ -31,13 +32,23 @@ export function SucursalSelectorDialog({
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Con una sola sucursal no se pregunta: se elige sola y el diálogo no se ve
+  const [revisando, setRevisando] = useState(false);
+
   useEffect(() => {
     if (!open) return;
+    let vigente = true;
 
     const fetchSucursales = async () => {
       setLoading(true);
+      setRevisando(true);
       try {
-        const data = await getSucursalesActivas();
+        const data = await obtenerSucursalesActivas();
+        if (!vigente) return;
+        if (data.length === 1) {
+          handleSelect(data[0], true);
+          return;
+        }
         setSucursales(data);
       } catch (error: any) {
         console.error("Error al cargar sucursales:", error);
@@ -47,14 +58,21 @@ export function SucursalSelectorDialog({
           variant: "destructive",
         });
       } finally {
-        setLoading(false);
+        if (vigente) {
+          setLoading(false);
+          setRevisando(false);
+        }
       }
     };
 
     fetchSucursales();
+    return () => {
+      vigente = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const handleSelect = (sucursal: Sucursal) => {
+  const handleSelect = (sucursal: Sucursal, automatica = false) => {
     setSelecting(sucursal.id);
     try {
       // 1. Guarda idsucursal y sucursalNombre en sessionStorage
@@ -62,11 +80,13 @@ export function SucursalSelectorDialog({
       // 2. Refresca el usuario en el contexto
       refreshUser();
 
-      toast({
-        title: "Sucursal seleccionada",
-        description: `Ahora atiendes: ${sucursal.nombre}`,
-        variant: "success",
-      });
+      if (!automatica) {
+        toast({
+          title: "Sucursal seleccionada",
+          description: `Ahora atiendes: ${sucursal.nombre}`,
+          variant: "success",
+        });
+      }
 
       onOpenChange(false);
       // 3. Desde el login se va al inicio. Dentro del panel se queda en la
@@ -91,7 +111,7 @@ export function SucursalSelectorDialog({
 
   return (
     <Dialog
-      open={open}
+      open={open && !revisando}
       onOpenChange={onOpenChange}
     >
       <DialogContent

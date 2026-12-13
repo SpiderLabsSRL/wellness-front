@@ -149,8 +149,8 @@ function FiltrosCompactos({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {user?.rol === "admin" && (
-        <div className="flex items-center gap-2">
+      {user?.rol === "admin" && sucursales.length > 1 && (
+        <div className={sucursales.length > 1 ? "flex items-center gap-2" : "hidden"}>
           <Building2 className="h-4 w-4 text-primary" />
           <Select value={selectedSucursal} onValueChange={onSucursalChange}>
             <SelectTrigger className="w-[160px] h-8 text-sm">
@@ -236,7 +236,7 @@ function FiltroInscripciones({
         </Select>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className={sucursales.length > 1 ? "flex items-center gap-2" : "hidden"}>
         <Building2 className="h-4 w-4 text-primary" />
         <Select value={selectedSucursalInscripciones} onValueChange={onSucursalInscripcionesChange}>
           <SelectTrigger className="w-[160px] h-8 text-sm">
@@ -308,7 +308,7 @@ function FiltroMovimientosFechas({
         </Select>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className={sucursales.length > 1 ? "flex items-center gap-2" : "hidden"}>
         <Building2 className="h-4 w-4 text-primary" />
         <Select value={selectedSucursal} onValueChange={onSucursalChange}>
           <SelectTrigger className="w-[160px] h-8 text-sm">

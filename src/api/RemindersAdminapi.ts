@@ -1,128 +1,87 @@
+// src/api/RemindersAdminapi.ts
+// Recordatorios por WhatsApp: bienvenida y vencimiento.
+// El token lo agrega setupAxios.
 import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-export interface NewMember {
+export type TipoRecordatorio = "bienvenida" | "vencimiento";
+
+interface RecordatorioBase {
   id: string;
+  inscripcionId: number;
+  personaId: number;
   nombre: string;
   telefono: string;
   servicio: string;
-  fechaRegistro: string;
   mensaje: string;
 }
 
-export interface ExpiringMember {
-  id: string;
-  nombre: string;
-  telefono: string;
-  servicio: string;
+export interface NewMember extends RecordatorioBase {
+  fechaRegistro: string;
+}
+
+export interface ExpiringMember extends RecordatorioBase {
   fechaVencimiento: string;
   diasRestantes: number;
-  mensaje: string;
 }
 
-export interface BirthdayMember {
-  id: string;
-  nombre: string;
-  telefono: string;
-  servicio: string;
-  fechaNacimiento: string;
-  edad: number;
-  mensaje: string;
-}
-
-export interface ApiErrorResponse {
-  message: string;
-  error?: string;
-}
+const mensajeDeError = (error: any, porDefecto: string) =>
+  error?.response?.data?.message ||
+  (error?.request && !error?.response
+    ? "No se recibió respuesta del servidor"
+    : porDefecto);
 
 export const getNewMembers = async (sucursalId: number): Promise<NewMember[]> => {
   try {
-    const token = localStorage.getItem("token");
-    const response = await axios.get(`${API_URL}/reminders/new-members/${sucursalId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
-    return response.data;
-  } catch (error: any) {
-    if (error.response) {
-      const errorMessage =
-        error.response.data?.message ||
-        error.response.data?.error ||
-        "Error al obtener nuevos miembros";
-      throw new Error(errorMessage);
-    } else if (error.request) {
-      throw new Error("No se recibió respuesta del servidor");
-    } else {
-      throw new Error("Error al configurar la solicitud");
-    }
+    const { data } = await axios.get(`${API_URL}/reminders/new-members/${sucursalId}`);
+    return data;
+  } catch (error) {
+    throw new Error(mensajeDeError(error, "Error al obtener nuevos miembros"));
   }
 };
 
-export const getExpiringMembers = async (sucursalId: number): Promise<ExpiringMember[]> => {
+export const getExpiringMembers = async (
+  sucursalId: number
+): Promise<ExpiringMember[]> => {
   try {
-    const token = localStorage.getItem("token");
-    const response = await axios.get(`${API_URL}/reminders/expiring-members/${sucursalId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
-    return response.data;
-  } catch (error: any) {
-    if (error.response) {
-      const errorMessage =
-        error.response.data?.message ||
-        error.response.data?.error ||
-        "Error al obtener miembros con membresías próximas a vencer";
-      throw new Error(errorMessage);
-    } else if (error.request) {
-      throw new Error("No se recibió respuesta del servidor");
-    } else {
-      throw new Error("Error al configurar la solicitud");
-    }
+    const { data } = await axios.get(
+      `${API_URL}/reminders/expiring-members/${sucursalId}`
+    );
+    return data;
+  } catch (error) {
+    throw new Error(
+      mensajeDeError(error, "Error al obtener membresías próximas a vencer")
+    );
   }
 };
 
-export const getBirthdayMembers = async (sucursalId: number): Promise<BirthdayMember[]> => {
-  try {
-    const token = localStorage.getItem("token");
-    const response = await axios.get(`${API_URL}/reminders/birthday-members/${sucursalId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
-    return response.data;
-  } catch (error: any) {
-    if (error.response) {
-      const errorMessage =
-        error.response.data?.message ||
-        error.response.data?.error ||
-        "Error al obtener miembros que cumplen años hoy";
-      throw new Error(errorMessage);
-    } else if (error.request) {
-      throw new Error("No se recibió respuesta del servidor");
-    } else {
-      throw new Error("Error al configurar la solicitud");
-    }
-  }
-};
-
-export const sendWhatsAppMessage = async (
-  phone: string,
-  message: string
+/** Registra el envío: la persona deja de aparecer en la lista. */
+export const marcarRecordatorioEnviado = async (
+  sucursalId: number,
+  inscripcionId: number,
+  tipo: TipoRecordatorio
 ): Promise<void> => {
   try {
-    // Abrir WhatsApp Web con el número y mensaje predefinido
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://web.whatsapp.com/send?phone=${phone}&text=${encodedMessage}`;
-    
-    // Abrir en una nueva ventana
-    window.open(whatsappUrl, '_blank');
-  } catch (error: any) {
-    throw new Error("Error al preparar el mensaje de WhatsApp");
+    await axios.post(`${API_URL}/reminders/${sucursalId}/sent`, {
+      inscripcionId,
+      tipo,
+    });
+  } catch (error) {
+    throw new Error(mensajeDeError(error, "No se pudo registrar el envío"));
   }
+};
+
+/** Número para WhatsApp: los celulares de Bolivia (8 dígitos) llevan el 591. */
+export const telefonoWhatsApp = (telefono: string): string => {
+  const digitos = (telefono || "").replace(/\D/g, "");
+  return digitos.length === 8 ? `591${digitos}` : digitos;
+};
+
+/** Abre WhatsApp con el mensaje listo para enviar. */
+export const abrirWhatsApp = (telefono: string, mensaje: string): void => {
+  const url = `https://wa.me/${telefonoWhatsApp(telefono)}?text=${encodeURIComponent(
+    mensaje
+  )}`;
+  window.open(url, "_blank", "noopener,noreferrer");
 };

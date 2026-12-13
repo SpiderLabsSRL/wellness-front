@@ -269,6 +269,8 @@ export function Products() {
   const { user } = useUser();
   const [products, setProducts] = useState<Product[]>([]);
   const [sucursales, setSucursales] = useState<{ id: string; name: string }[]>([]);
+  // Con una sola sucursal no se elige: se usa siempre esa
+  const unaSucursal = sucursales.length === 1 ? sucursales[0] : null;
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isStockDialogOpen, setIsStockDialogOpen] = useState(false);
@@ -753,7 +755,7 @@ export function Products() {
 
     setSelectedProductForAction(product);
     setStockFormData({
-      sucursal: user?.sucursal || "",
+      sucursal: unaSucursal?.id || user?.sucursal || "",
       cantidad: "",
     });
     setIsStockDialogOpen(true);
@@ -855,6 +857,13 @@ export function Products() {
   // ============================================
   // SUCURSALES / SIN STOCK EN FORM
   // ============================================
+  useEffect(() => {
+    if (unaSucursal && !formData.sucursales.includes(unaSucursal.id)) {
+      handleSucursalChange(unaSucursal.id, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unaSucursal, formData.sucursales]);
+
   const handleSucursalChange = (sucursalId: string, checked: boolean) => {
     if (checked) {
       setFormData((prev) => ({
@@ -1169,13 +1178,17 @@ export function Products() {
                 </div>
 
                 <div className="grid gap-2">
-                  <Label>
-                    Sucursales {formData.sinStock ? "disponibles" : "y Stock"}
-                  </Label>
+                  {!(unaSucursal && formData.sinStock) && (
+                    <Label>
+                      {unaSucursal
+                        ? "Stock"
+                        : `Sucursales ${formData.sinStock ? "disponibles" : "y Stock"}`}
+                    </Label>
+                  )}
                   <div className="space-y-3">
                     {sucursales.map((sucursal) => (
                       <div key={sucursal.id} className="space-y-2">
-                        <div className="flex items-center space-x-2">
+                        <div className={unaSucursal ? "hidden" : "flex items-center space-x-2"}>
                           <Checkbox
                             id={sucursal.id}
                             checked={formData.sucursales.includes(sucursal.id)}
@@ -1192,7 +1205,7 @@ export function Products() {
                         </div>
                         {formData.sucursales.includes(sucursal.id) &&
                           !formData.sinStock && (
-                            <div className="ml-6 grid grid-cols-2 gap-3">
+                            <div className={`${unaSucursal ? "" : "ml-6 "}grid grid-cols-2 gap-3`}>
                               <div>
                                 <Label
                                   htmlFor={`stock-${sucursal.id}`}
@@ -1294,7 +1307,7 @@ export function Products() {
                 </div>
               </div>
 
-              <div className="w-full md:w-64">
+              <div className={unaSucursal ? "hidden" : "w-full md:w-64"}>
                 <Select value={filterSucursal} onValueChange={setFilterSucursal}>
                   <SelectTrigger>
                     <div className="flex items-center gap-2">
@@ -1494,7 +1507,7 @@ export function Products() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            {user?.rol === "admin" && (
+            {user?.rol === "admin" && !unaSucursal && (
               <div className="grid gap-2">
                 <Label>Sucursal</Label>
                 <Select
