@@ -8,6 +8,11 @@ import imgDecision from "../../assets/img-wellness/decision.jpg";
 import imgMusculacion from "../../assets/img-wellness/musculacion.jpg";
 import imgPiscina from "../../assets/img-wellness/piscina.jpg";
 import imgSauna from "../../assets/img-wellness/sauna.jpg";
+import imgPilates from "../../assets/img-wellness/pilates.webp";
+import imgSpa from "../../assets/img-wellness/spa.webp";
+import imgHidrogimnasia from "../../assets/img-wellness/hidrogimnasia.webp";
+import imgHidroterapia from "../../assets/img-wellness/hidroterapia.webp";
+import imgNatacionNinos from "../../assets/img-wellness/natacion-ninos.webp";
 
 const gymInfo = {
   name: "WELLNESS GYM",
@@ -47,6 +52,47 @@ const porQueElegirnos = [
     description:
       "Elimina toxinas, suelta la tensión y sal renovado. El cierre perfecto para cada sesión de entrenamiento.",
     image: imgSauna,
+    position: "object-center",
+    span: "",
+  },
+  {
+    title: "Spa y Masajes",
+    description:
+      "Masajes con piedras calientes en un ambiente tranquilo para soltar el estrés y recuperar tu cuerpo.",
+    image: imgSpa,
+    position: "object-center",
+    span: "",
+  },
+  {
+    title: "Hidrogimnasia",
+    description:
+      "Ejercicio en el agua de bajo impacto: tonifica, mejora tu resistencia y cuida tus articulaciones.",
+    image: imgHidrogimnasia,
+    position: "object-center",
+    span: "",
+  },
+  {
+    title: "Pilates",
+    description:
+      "Reformer, Cadillac y mat en un estudio equipado. Fortalece tu core, mejora tu postura y gana flexibilidad.",
+    image: imgPilates,
+    position: "object-center",
+    // Mosaico: segunda tarjeta grande, del lado derecho
+    span: "md:col-span-2 md:row-span-2",
+  },
+  {
+    title: "Hidroterapia y Rehabilitación",
+    description:
+      "Recupera movilidad y alivia el dolor con terapia en el agua, guiada por profesionales a tu ritmo.",
+    image: imgHidroterapia,
+    position: "object-center",
+    span: "",
+  },
+  {
+    title: "Natación para Niños",
+    description:
+      "Clases para los más pequeños con instructores dedicados: aprenden a nadar con seguridad, confianza y diversión.",
+    image: imgNatacionNinos,
     position: "object-center",
     span: "",
   },
@@ -95,7 +141,7 @@ export function PorQueElegirnos() {
         <div
           role="region"
           aria-label="Instalaciones de Wellness Gym"
-          className="wl-scroll-hide -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:auto-rows-[15rem] md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0 lg:auto-rows-[17rem]"
+          className="wl-scroll-hide -mx-4 flex snap-x md:grid-flow-dense snap-mandatory gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:auto-rows-[15rem] md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0 lg:auto-rows-[17rem]"
         >
           {porQueElegirnos.map((item, index) => (
             <article
@@ -119,12 +165,14 @@ export function PorQueElegirnos() {
 
               <div className="mt-auto p-5 sm:p-6">
                 <span className="text-xs font-bold tabular-nums text-primary">
-                  0{index + 1}
+                  {String(index + 1).padStart(2, "0")}
                 </span>
                 <h3
                   className={cn(
                     "wl-display mt-1 font-bold text-white",
-                    index === 0 ? "text-4xl sm:text-5xl" : "text-3xl",
+                    item.span.includes("row-span-2")
+                      ? "text-4xl sm:text-5xl"
+                      : "text-3xl",
                   )}
                 >
                   {item.title}
@@ -132,7 +180,7 @@ export function PorQueElegirnos() {
                 <p
                   className={cn(
                     "mt-2 text-sm leading-relaxed text-white/75",
-                    index === 0 ? "max-w-md" : "max-w-sm",
+                    item.span.includes("row-span-2") ? "max-w-md" : "max-w-sm",
                   )}
                 >
                   {item.description}
