@@ -39,7 +39,7 @@ const CONTACTO = {
 
 const HORARIOS = [
   {
-    dias: "Lunes - Viernes",
+    dias: "Lunes a Viernes",
     horas: "5:00 AM - 10:00 PM",
     nota: "Acceso completo a todas las áreas",
     numeros: [1, 2, 3, 4, 5],
