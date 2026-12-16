@@ -163,7 +163,11 @@ export function CalcularIMC() {
   }, [peso, altura]);
 
   // ============================================
-  // COMPONENTES REUTILIZABLES
+  // BLOQUES REUTILIZABLES
+  // Se llaman como funciones ({InputsSection()}) y no como <InputsSection />:
+  // al estar definidos dentro del componente, usarlos como etiqueta los
+  // vuelve a montar en cada cambio y corta el arrastre de las barras y el
+  // foco de los campos (sobre todo en móvil).
   // ============================================
 
   const InputsSection = () => (
@@ -193,9 +197,10 @@ export function CalcularIMC() {
           min={30}
           max={200}
           step={0.5}
-          className="mt-4"
+          aria-label="Peso en kilogramos"
+          className="wl-imc-slider mt-2"
         />
-        <div className="flex justify-between text-[10px] sm:text-xs text-muted-foreground mt-2 font-medium">
+        <div className="flex justify-between text-[10px] sm:text-xs text-muted-foreground font-medium">
           <span>30 kg</span>
           <span>200 kg</span>
         </div>
@@ -226,9 +231,10 @@ export function CalcularIMC() {
           min={100}
           max={250}
           step={1}
-          className="mt-4"
+          aria-label="Altura en centímetros"
+          className="wl-imc-slider mt-2"
         />
-        <div className="flex justify-between text-[10px] sm:text-xs text-muted-foreground mt-2 font-medium">
+        <div className="flex justify-between text-[10px] sm:text-xs text-muted-foreground font-medium">
           <span>100 cm</span>
           <span>250 cm</span>
         </div>
@@ -236,7 +242,7 @@ export function CalcularIMC() {
     </div>
   );
 
-  const ResultadoSection = ({ isMobile = false }: { isMobile?: boolean }) => {
+  const ResultadoSection = ({ isMobile = false }: { isMobile?: boolean } = {}) => {
     if (imc === null || !categoriaActual) return null;
     const IconoCat = categoriaActual.icon;
 
@@ -344,7 +350,7 @@ export function CalcularIMC() {
     );
   };
 
-  const BotonesSection = ({ showRecalcular = false }: { showRecalcular?: boolean }) => (
+  const BotonesSection = ({ showRecalcular = false }: { showRecalcular?: boolean } = {}) => (
     <div className="space-y-2.5">
       <Button
         onClick={() => (window.location.hash = "unete-ahora")}
@@ -407,14 +413,14 @@ export function CalcularIMC() {
               <div className="hidden md:grid md:grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Columna izquierda: Inputs + Botones */}
                 <div className="space-y-6">
-                  <InputsSection />
-                  <BotonesSection />
+                  {InputsSection()}
+                  {BotonesSection()}
                 </div>
 
                 {/* Columna derecha: Resultados */}
                 {imc !== null && (
                   <div className="space-y-6">
-                    <ResultadoSection />
+                    {ResultadoSection()}
                   </div>
                 )}
               </div>
@@ -423,7 +429,7 @@ export function CalcularIMC() {
               <div className="md:hidden">
                 {!imcCalculadoMobile ? (
                   <div className="space-y-6">
-                    <InputsSection />
+                    {InputsSection()}
 
                     <Button
                       onClick={calcularIMC}
@@ -435,7 +441,7 @@ export function CalcularIMC() {
                   </div>
                 ) : (
                   <div className="space-y-5">
-                    <ResultadoSection isMobile />
+                    {ResultadoSection({ isMobile: true })}
 
                     {/* Tabla referencia compacta en móvil */}
                     <div>
@@ -473,7 +479,7 @@ export function CalcularIMC() {
                       </div>
                     </div>
 
-                    <BotonesSection showRecalcular />
+                    {BotonesSection({ showRecalcular: true })}
                   </div>
                 )}
               </div>

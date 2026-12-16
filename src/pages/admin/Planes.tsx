@@ -60,11 +60,16 @@ export function Planes() {
   const isDraggingPlanes = useRef(false);
   const startXPlanes = useRef(0);
   const scrollLeftPlanes = useRef(0);
+  const scrollRafPlanes = useRef<number | null>(null);
 
   // Detectar si es móvil
   useEffect(() => {
+    // Táctil (aunque sea tablet ancha) = sin auto-scroll ni arrastre con mouse
     const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(
+        window.innerWidth < 768 ||
+          window.matchMedia("(hover: none), (pointer: coarse)").matches,
+      );
     };
     checkMobile();
     window.addEventListener("resize", checkMobile);
@@ -172,10 +177,13 @@ export function Planes() {
   // ============================================
   // DRAG HANDLERS PLANES
   // ============================================
-  const handleMouseDownPlanes = (e: React.MouseEvent) => {
+  // Solo mouse: en táctil se usa el deslizamiento nativo del navegador
+  const handleMouseDownPlanes = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
     const ref = carruselPlanesRef.current;
     if (!ref) return;
     isDraggingPlanes.current = true;
+    ref.style.scrollSnapType = "none";
     startXPlanes.current = e.pageX - ref.offsetLeft;
     scrollLeftPlanes.current = ref.scrollLeft;
     pauseAutoScrollPlanes();
@@ -183,8 +191,8 @@ export function Planes() {
     ref.style.userSelect = "none";
   };
 
-  const handleMouseMovePlanes = (e: React.MouseEvent) => {
-    if (!isDraggingPlanes.current) return;
+  const handleMouseMovePlanes = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" || !isDraggingPlanes.current) return;
     const ref = carruselPlanesRef.current;
     if (!ref) return;
     e.preventDefault();
@@ -194,11 +202,13 @@ export function Planes() {
   };
 
   const handleMouseUpPlanes = () => {
+    if (!isDraggingPlanes.current) return;
     isDraggingPlanes.current = false;
     const ref = carruselPlanesRef.current;
     if (ref) {
       ref.style.cursor = "grab";
       ref.style.removeProperty("user-select");
+      ref.style.removeProperty("scroll-snap-type");
     }
     if (!isMobile) setTimeout(resumeAutoScrollPlanes, 3000);
   };
@@ -231,10 +241,10 @@ export function Planes() {
   // RENDER
   // ============================================
   return (
-    <section className="py-20 sm:py-28 relative overflow-hidden">
+    <section className="pt-20 pb-12 sm:pt-28 sm:pb-16 relative overflow-hidden">
 
       <div className="container mx-auto px-4 relative z-10">
-        <div className="mb-8 sm:mb-12">
+        <div>
           {/* Header */}
           <div className="mb-10 flex flex-col gap-4 sm:mb-12 md:flex-row md:items-end md:justify-between">
             <div>
@@ -290,18 +300,23 @@ export function Planes() {
               {/* Carrusel */}
               <div
                 ref={carruselPlanesRef}
-                className="flex gap-4 sm:gap-6 overflow-x-auto pb-6 scrollbar-hide pt-4 cursor-grab select-none snap-x snap-mandatory md:snap-none"
+                className="wl-carrusel -mx-4 flex gap-4 overflow-x-auto px-4 pb-6 pt-4 scrollbar-hide select-none snap-x snap-mandatory scroll-px-4 sm:gap-6 md:mx-0 md:cursor-grab md:px-0 md:scroll-px-0 md:snap-none"
                 onMouseEnter={() => !isMobile && pauseAutoScrollPlanes()}
                 onMouseLeave={() => {
                   if (isMobile) return;
                   if (isDraggingPlanes.current) handleMouseUpPlanes();
                   if (!isDraggingPlanes.current) resumeAutoScrollPlanes();
                 }}
-                onMouseDown={handleMouseDownPlanes}
-                onMouseMove={handleMouseMovePlanes}
-                onMouseUp={handleMouseUpPlanes}
+                onPointerDown={handleMouseDownPlanes}
+                onPointerMove={handleMouseMovePlanes}
+                onPointerUp={handleMouseUpPlanes}
+                onPointerCancel={handleMouseUpPlanes}
                 onTouchStart={pauseAutoScrollPlanes}
                 onScroll={() => {
+                  // Un cálculo por cuadro: evita re-renderizar en cada evento al deslizar
+                  if (scrollRafPlanes.current !== null) return;
+                  scrollRafPlanes.current = requestAnimationFrame(() => {
+                  scrollRafPlanes.current = null;
                   const ref = carruselPlanesRef.current;
                   if (!ref) return;
                   const cards = Array.from(ref.children) as HTMLElement[];
@@ -317,6 +332,7 @@ export function Planes() {
                     }
                   });
                   setCurrentIndexPlanes(closestIndex);
+                  });
                 }}
               >
                 {planes.map((plan) => (
@@ -450,8 +466,10 @@ function PlanCard({
           ? "-translate-y-1 border-primary/50 " + colorClasses.glow
           : "hover:border-border"
       )}
-      onMouseEnter={() => setHoveredCard(plan.id.toString())}
-      onMouseLeave={() => setHoveredCard(null)}
+      onPointerEnter={(e) =>
+        e.pointerType === "mouse" && setHoveredCard(plan.id.toString())
+      }
+      onPointerLeave={() => setHoveredCard(null)}
     >
       {/* Barra superior de color */}
       <div className={cn("h-1 bg-gradient-to-r", colorClasses.gradient)} />

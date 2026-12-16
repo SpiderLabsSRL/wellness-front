@@ -55,12 +55,19 @@ export function Tienda() {
   const isDragging = useRef(false);
   const startX = useRef(0);
   const scrollLeft = useRef(0);
+  const scrollRaf = useRef<number | null>(null);
+  const dragMoved = useRef(false);
 
   // ============================================
   // DETECTAR MÓVIL
   // ============================================
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    // Táctil (aunque sea tablet ancha) = sin auto-scroll ni arrastre con mouse
+    const checkMobile = () =>
+      setIsMobile(
+        window.innerWidth < 768 ||
+          window.matchMedia("(hover: none), (pointer: coarse)").matches,
+      );
     checkMobile();
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
@@ -177,11 +184,15 @@ export function Tienda() {
     if (!isMobile) setTimeout(resumeAutoScroll, 3000);
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  // Solo mouse: en táctil se usa el deslizamiento nativo del navegador
+  const handleMouseDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
     const carrusel = carruselRef.current;
     if (!carrusel || verTodos) return;
 
     isDragging.current = true;
+    dragMoved.current = false;
+    carrusel.style.scrollSnapType = "none";
     startX.current = e.pageX - carrusel.offsetLeft;
     scrollLeft.current = carrusel.scrollLeft;
     pauseAutoScroll();
@@ -189,24 +200,26 @@ export function Tienda() {
     carrusel.style.userSelect = "none";
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging.current || verTodos) return;
+  const handleMouseMove = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" || !isDragging.current || verTodos) return;
     const carrusel = carruselRef.current;
     if (!carrusel) return;
 
     e.preventDefault();
     const x = e.pageX - carrusel.offsetLeft;
     const walk = (x - startX.current) * 2;
+    if (Math.abs(walk) > 8) dragMoved.current = true;
     carrusel.scrollLeft = scrollLeft.current - walk;
   };
 
   const handleMouseUp = () => {
-    if (!verTodos) {
+    if (!verTodos && isDragging.current) {
       isDragging.current = false;
       const carrusel = carruselRef.current;
       if (carrusel) {
         carrusel.style.cursor = "grab";
         carrusel.style.removeProperty("user-select");
+        carrusel.style.removeProperty("scroll-snap-type");
       }
       if (!isMobile) setTimeout(resumeAutoScroll, 3000);
     }
@@ -282,7 +295,7 @@ export function Tienda() {
   // RENDER
   // ============================================
   return (
-    <section className="py-20 sm:py-28 relative overflow-hidden bg-[hsl(0_0%_6%)] border-y border-white/[0.06]">
+    <section className="pt-14 pb-20 sm:pt-20 sm:pb-28 relative overflow-hidden bg-[hsl(0_0%_6%)] border-y border-white/[0.06]">
 
       <div className="container mx-auto px-3 sm:px-4 relative z-10">
         {/* ============ HEADER ============ */}
@@ -414,14 +427,26 @@ export function Tienda() {
 
                 <div
                   ref={carruselRef}
-                  className="flex gap-2 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide pt-2 cursor-grab snap-x snap-mandatory md:snap-none"
+                  className="wl-carrusel -mx-3 flex gap-2 overflow-x-auto px-3 pb-4 pt-2 scrollbar-hide snap-x snap-mandatory scroll-px-3 sm:-mx-4 sm:gap-4 sm:px-4 sm:scroll-px-4 md:mx-0 md:cursor-grab md:px-0 md:scroll-px-0 md:snap-none"
                   onMouseEnter={() => !isMobile && pauseAutoScroll()}
                   onMouseLeave={handleMouseLeave}
-                  onMouseDown={handleMouseDown}
-                  onMouseMove={handleMouseMove}
-                  onMouseUp={handleMouseUp}
+                  onPointerDown={handleMouseDown}
+                  onPointerMove={handleMouseMove}
+                  onPointerUp={handleMouseUp}
+                  onPointerCancel={handleMouseUp}
+                  onClickCapture={(e) => {
+                    // Tras arrastrar con el mouse no abrir el detalle del producto
+                    if (dragMoved.current) {
+                      e.stopPropagation();
+                      dragMoved.current = false;
+                    }
+                  }}
                   onTouchStart={pauseAutoScroll}
                   onScroll={() => {
+                    // Un cálculo por cuadro: evita re-renderizar en cada evento al deslizar
+                    if (scrollRaf.current !== null) return;
+                    scrollRaf.current = requestAnimationFrame(() => {
+                    scrollRaf.current = null;
                     const carrusel = carruselRef.current;
                     if (!carrusel || verTodos) return;
 
@@ -445,12 +470,13 @@ export function Tienda() {
                     });
 
                     setCurrentIndex(closestIndex);
+                    });
                   }}
                 >
                   {productos.map((producto) => (
                     <div
                       key={producto.id}
-                      className="w-[calc(50%-4px)] sm:w-[calc(50%-8px)] md:w-64 flex-shrink-0 snap-start md:snap-center"
+                      className="w-[calc(46%-4px)] sm:w-[calc(46%-8px)] md:w-64 flex-shrink-0 snap-start md:snap-center"
                     >
                       <ProductCard
                         producto={producto}
@@ -729,6 +755,7 @@ function ProductCard({
               className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
               onError={onImageError}
               loading="lazy"
+              draggable={false}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-secondary">

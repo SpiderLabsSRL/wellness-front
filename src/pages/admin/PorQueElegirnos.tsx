@@ -141,7 +141,7 @@ export function PorQueElegirnos() {
         <div
           role="region"
           aria-label="Instalaciones de Wellness Gym"
-          className="wl-scroll-hide -mx-4 flex snap-x md:grid-flow-dense snap-mandatory gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:auto-rows-[15rem] md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0 lg:auto-rows-[17rem]"
+          className="wl-scroll-hide wl-carrusel wl-stagger -mx-4 flex snap-x scroll-px-4 md:grid-flow-dense snap-mandatory gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:auto-rows-[15rem] md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0 lg:auto-rows-[17rem]"
         >
           {porQueElegirnos.map((item, index) => (
             <article
@@ -156,6 +156,7 @@ export function PorQueElegirnos() {
                 src={item.image}
                 alt={item.title}
                 loading="lazy"
+                draggable={false}
                 className={cn(
                   "absolute inset-0 -z-10 h-full w-full object-cover",
                   item.position,

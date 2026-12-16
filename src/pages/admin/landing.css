@@ -215,3 +215,235 @@
     transform: none;
   }
 }
+
+/* ============================================================
+   Animaciones llamativas del home
+   ============================================================ */
+
+/* Barra de progreso de lectura en el encabezado */
+.wl-progress {
+  will-change: transform;
+  box-shadow: 0 0 12px hsl(var(--primary) / 0.8);
+}
+
+/* Zoom lento de la foto del hero */
+@keyframes wl-kenburns {
+  from { transform: scale(1.12) translate3d(0, 0, 0); }
+  to   { transform: scale(1) translate3d(-1.5%, -1%, 0); }
+}
+.wl-kenburns {
+  animation: wl-kenburns 14s var(--wl-ease-out) both;
+  will-change: transform;
+}
+
+/* Luces rojas que flotan detrás del hero */
+@keyframes wl-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+  50%      { transform: translate3d(40px, -30px, 0) scale(1.15); opacity: 0.7; }
+}
+.wl-float {
+  animation: wl-float 12s ease-in-out infinite;
+}
+
+/* "límites": brillo que recorre el texto */
+.wl-shine-text {
+  color: hsl(var(--primary));
+  background: linear-gradient(
+    100deg,
+    hsl(var(--primary)) 0%,
+    hsl(var(--primary)) 40%,
+    hsl(353 100% 78%) 50%,
+    hsl(var(--primary)) 60%,
+    hsl(var(--primary)) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: wl-shine-text 5s ease-in-out 1.2s infinite;
+}
+@keyframes wl-shine-text {
+  0%   { background-position: 100% 0; }
+  40%, 100% { background-position: -50% 0; }
+}
+
+/* Trazo que se dibuja debajo de "límites" */
+.wl-trazo path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: wl-trazo 900ms var(--wl-ease-out) 700ms forwards;
+}
+@keyframes wl-trazo {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Botón principal: destello al pasar el mouse */
+.wl-btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.wl-btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, hsl(0 0% 100% / 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .wl-btn-shine:hover::after {
+    transform: translateX(120%);
+    transition: transform 700ms var(--wl-ease-out);
+  }
+}
+
+/* Pulso suave del botón del llamado final */
+@keyframes wl-pulse {
+  0%   { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.55), 0 10px 30px -10px hsl(var(--primary) / 0.7); }
+  70%  { box-shadow: 0 0 0 16px hsl(var(--primary) / 0), 0 10px 30px -10px hsl(var(--primary) / 0.7); }
+  100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0), 0 10px 30px -10px hsl(var(--primary) / 0.7); }
+}
+.wl-pulse {
+  animation: wl-pulse 2.4s ease-out infinite;
+}
+
+/* Indicador para bajar */
+@keyframes wl-bounce {
+  0%, 100% { transform: translate(-50%, 0); }
+  50%      { transform: translate(-50%, 6px); }
+}
+.wl-bounce {
+  animation: wl-bounce 1.8s ease-in-out infinite;
+}
+
+/* Franja con las áreas del gimnasio */
+@keyframes wl-marquee {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.wl-marquee {
+  animation: wl-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+/* Tarjetas que se elevan al pasar el mouse */
+.wl-lift {
+  transition: transform 300ms var(--wl-ease-out), border-color 300ms ease, box-shadow 300ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wl-lift:hover {
+    transform: translateY(-4px);
+    border-color: hsl(var(--primary) / 0.4);
+    box-shadow: 0 24px 50px -30px hsl(var(--primary) / 0.6);
+  }
+}
+
+/* Aparición escalonada de los hijos cuando la sección entra en pantalla */
+.wl-reveal .wl-stagger > * {
+  opacity: 0;
+  transform: translateY(24px) scale(0.98);
+}
+.wl-reveal[data-visible="true"] .wl-stagger > * {
+  animation: wl-stagger-in 700ms var(--wl-ease-out) forwards;
+}
+.wl-reveal[data-visible="true"] .wl-stagger > *:nth-child(1) { animation-delay: 80ms; }
+.wl-reveal[data-visible="true"] .wl-stagger > *:nth-child(2) { animation-delay: 160ms; }
+.wl-reveal[data-visible="true"] .wl-stagger > *:nth-child(3) { animation-delay: 240ms; }
+.wl-reveal[data-visible="true"] .wl-stagger > *:nth-child(4) { animation-delay: 320ms; }
+.wl-reveal[data-visible="true"] .wl-stagger > *:nth-child(5) { animation-delay: 400ms; }
+.wl-reveal[data-visible="true"] .wl-stagger > *:nth-child(6) { animation-delay: 480ms; }
+.wl-reveal[data-visible="true"] .wl-stagger > *:nth-child(n + 7) { animation-delay: 560ms; }
+@keyframes wl-stagger-in {
+  to { opacity: 1; transform: none; }
+}
+
+/* La línea del subtítulo de cada sección crece al aparecer */
+.wl-reveal .wl-eyebrow::before {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 700ms var(--wl-ease-out) 200ms;
+}
+.wl-reveal[data-visible="true"] .wl-eyebrow::before {
+  transform: scaleX(1);
+}
+
+/* Llamado final: borde con brillo que gira */
+.wl-cta-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--wl-angle, 0deg), transparent 0deg, hsl(var(--primary)) 60deg, transparent 140deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: wl-spin 6s linear infinite;
+}
+@property --wl-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes wl-spin {
+  to { --wl-angle: 360deg; }
+}
+
+/* ---------- Carruseles táctiles ---------- */
+.wl-carrusel {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain; /* evita el gesto "atrás" del navegador al deslizar */
+}
+.wl-carrusel img {
+  -webkit-user-drag: none;
+}
+
+/* ---------- Barras del IMC: más fáciles de tomar con el dedo ---------- */
+.wl-imc-slider {
+  padding-block: 14px;
+  cursor: pointer;
+}
+.wl-imc-slider [role="slider"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-width: 3px;
+  box-shadow: 0 0 0 6px hsl(var(--primary) / 0.15);
+  transition: transform 150ms var(--wl-ease-out), box-shadow 150ms ease;
+}
+.wl-imc-slider [role="slider"]:active,
+.wl-imc-slider [role="slider"]:focus-visible {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 10px hsl(var(--primary) / 0.2);
+}
+@media (pointer: coarse) {
+  .wl-imc-slider [role="slider"] {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-kenburns,
+  .wl-float,
+  .wl-shine-text,
+  .wl-pulse,
+  .wl-bounce,
+  .wl-marquee,
+  .wl-cta-border::before {
+    animation: none;
+  }
+  .wl-trazo path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .wl-reveal .wl-stagger > * {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+  .wl-reveal .wl-eyebrow::before {
+    transform: none;
+    transition: none;
+  }
+}
