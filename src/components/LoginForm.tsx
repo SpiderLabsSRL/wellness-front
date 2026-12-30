@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, LogIn } from "lucide-react";
-import wellnessLogo from "@/assets/wellness-logo-dark.png";
+import wellnessLogo from "@/assets/wellness-logo-dark.webp";
 import { checkSuscripcion } from "@/api/suscripcionApi";
 import { SucursalSelectorDialog } from "@/pages/admin/SucursalSelectorDialog";
 

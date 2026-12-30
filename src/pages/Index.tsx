@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Fingerprint, Settings, Dumbbell } from "lucide-react";
-import wellnessLogo from "@/assets/wellness-logo-dark.png";
+import wellnessLogo from "@/assets/wellness-logo-dark.webp";
 
 const Index = () => {
   const navigate = useNavigate();

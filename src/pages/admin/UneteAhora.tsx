@@ -1,4 +1,5 @@
 // src/pages/admin/UneteAhora.tsx
+import { fechaDeDia } from "@/lib/fechas";
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ import {
 import { format, formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import spiderlabsLogo from "@/assets/Logo-sl.png";
+import spiderlabsLogo from "@/assets/Logo-sl.webp";
 
 export function UneteAhora() {
   const [paso, setPaso] = useState<"busqueda" | "nuevo" | "existe">("busqueda");
@@ -77,7 +78,7 @@ export function UneteAhora() {
   const formatearFecha = (fechaString: string): string => {
     if (!fechaString) return "No definida";
     try {
-      const fecha = new Date(fechaString);
+      const fecha = fechaDeDia(fechaString);
       if (isNaN(fecha.getTime())) return "Fecha inválida";
       const day = String(fecha.getDate()).padStart(2, "0");
       const month = String(fecha.getMonth() + 1).padStart(2, "0");
@@ -93,7 +94,7 @@ export function UneteAhora() {
   const formatearFechaAmigable = (fechaString: string): string => {
     if (!fechaString) return "No definida";
     try {
-      const fecha = new Date(fechaString);
+      const fecha = fechaDeDia(fechaString);
       if (isNaN(fecha.getTime())) return "Fecha inválida";
       return format(fecha, "dd MMM yyyy", { locale: es });
     } catch (error) {
@@ -106,7 +107,7 @@ export function UneteAhora() {
   const calcularDiasRestantes = (fechaVencimiento: string): number => {
     if (!fechaVencimiento) return 0;
     try {
-      const vencimiento = new Date(fechaVencimiento);
+      const vencimiento = fechaDeDia(fechaVencimiento);
       const hoy = new Date();
       if (isNaN(vencimiento.getTime())) return 0;
       hoy.setHours(0, 0, 0, 0);
@@ -316,7 +317,7 @@ export function UneteAhora() {
               exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             >
-              <Card className="bg-[hsl(0_0%_7%/0.78)] border-white/10 backdrop-blur-xl shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] rounded-[1.4rem] overflow-hidden">
+              <Card className="bg-[hsl(0_0%_7%/0.94)] border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] rounded-[1.4rem] overflow-hidden">
                 <div className="h-0.5 bg-gradient-to-r from-primary via-primary/80 to-primary" />
                 <CardContent className="p-5 sm:p-6">
                   <div className="space-y-5">
@@ -442,7 +443,7 @@ export function UneteAhora() {
               exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             >
-              <Card className="bg-[hsl(0_0%_7%/0.78)] border-white/10 backdrop-blur-xl shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] rounded-[1.4rem] overflow-hidden">
+              <Card className="bg-[hsl(0_0%_7%/0.94)] border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] rounded-[1.4rem] overflow-hidden">
                 <div className="h-0.5 bg-gradient-to-r from-primary via-primary/80 to-primary" />
                 <CardContent className="p-5 sm:p-6">
                   <div className="space-y-5">
@@ -635,7 +636,7 @@ export function UneteAhora() {
               exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             >
-              <Card className="bg-[hsl(0_0%_7%/0.78)] border-white/10 backdrop-blur-xl shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] rounded-[1.4rem] overflow-hidden">
+              <Card className="bg-[hsl(0_0%_7%/0.94)] border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] rounded-[1.4rem] overflow-hidden">
                 <div className="h-0.5 bg-gradient-to-r from-primary via-primary/80 to-primary" />
                 <CardContent className="p-5 sm:p-6">
                   <div className="space-y-4">

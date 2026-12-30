@@ -1,3 +1,4 @@
+import { fechaDeDia } from "@/lib/fechas";
 import { SucursalFiltro, sucursalActiva } from "@/components/SucursalFiltro";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,7 +75,7 @@ const getBoliviaDate = (): string => {
 };
 
 const formatearFecha = (fecha: string): string => {
-  return new Date(fecha).toLocaleDateString("es-ES");
+  return fechaDeDia(fecha).toLocaleDateString("es-ES");
 };
 
 const generarCodigo = (): string => {

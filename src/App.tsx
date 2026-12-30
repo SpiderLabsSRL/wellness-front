@@ -5,35 +5,83 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { UserProvider, useUser } from "./contexts/UserContext";
-import { Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import FaltaPago from "./pages/faltapago";
 import ErrorCarga from "./pages/ErrorCarga";
 import NotFound from "./pages/NotFound";
-import { AccessControl } from "./components/AccessControl";
-import { LoginForm } from "./components/LoginForm";
-import { AdminLayout } from "./components/AdminLayout";
-import { AccessControlAdmin } from "./pages/admin/AccessControlAdmin";
-import { MembersList } from "./pages/admin/MembersList";
-import { RegisterMember } from "./pages/admin/RegisterMember";
-import { Services } from "./pages/admin/Services";
-import { EmployeeManagement } from "./pages/admin/EmployeeManagement";
-import { Reports } from "./pages/admin/Reports";
-import { Products } from "./pages/admin/Products";
-import { SellProducts } from "./pages/admin/SellProducts";
-import { SalesControl } from "./pages/admin/SalesControl";
-import { CashBox } from "./pages/admin/CashBox";
-import { CashSelector } from "./pages/admin/CashSelector";
-import { NewTransaction } from "./pages/admin/NewTransaction";
-import { Pendientes } from "./pages/admin/Pendientes";
 import { Home } from "./pages/admin/home";
-import { ReporteServicios } from "./pages/admin/ReporteServicios";
-import { ReporteProductos } from "./pages/admin/ReporteProductos";
-import { ReporteEmpleados } from "./pages/admin/ReporteEmpleados";
-import { Cupones } from "./pages/admin/Cupones";
-import { RemindersAdmin } from "./pages/admin/RemindersAdmin";
-import { SucursalSelectorDialog } from "@/pages/admin/SucursalSelectorDialog";
 import { obtenerSucursalesActivas } from "@/hooks/useSucursales";
 import { setActiveSucursal } from "@/api/loginapi";
+
+// Cada pantalla se descarga al abrirla: el home público no carga el panel
+const AccessControl = lazy(() =>
+  import("./components/AccessControl").then((m) => ({ default: m.AccessControl })),
+);
+const LoginForm = lazy(() =>
+  import("./components/LoginForm").then((m) => ({ default: m.LoginForm })),
+);
+const AdminLayout = lazy(() =>
+  import("./components/AdminLayout").then((m) => ({ default: m.AdminLayout })),
+);
+const AccessControlAdmin = lazy(() =>
+  import("./pages/admin/AccessControlAdmin").then((m) => ({ default: m.AccessControlAdmin })),
+);
+const MembersList = lazy(() =>
+  import("./pages/admin/MembersList").then((m) => ({ default: m.MembersList })),
+);
+const RegisterMember = lazy(() =>
+  import("./pages/admin/RegisterMember").then((m) => ({ default: m.RegisterMember })),
+);
+const Services = lazy(() =>
+  import("./pages/admin/Services").then((m) => ({ default: m.Services })),
+);
+const EmployeeManagement = lazy(() =>
+  import("./pages/admin/EmployeeManagement").then((m) => ({ default: m.EmployeeManagement })),
+);
+const Reports = lazy(() =>
+  import("./pages/admin/Reports").then((m) => ({ default: m.Reports })),
+);
+const Products = lazy(() =>
+  import("./pages/admin/Products").then((m) => ({ default: m.Products })),
+);
+const SellProducts = lazy(() =>
+  import("./pages/admin/SellProducts").then((m) => ({ default: m.SellProducts })),
+);
+const SalesControl = lazy(() =>
+  import("./pages/admin/SalesControl").then((m) => ({ default: m.SalesControl })),
+);
+const CashBox = lazy(() =>
+  import("./pages/admin/CashBox").then((m) => ({ default: m.CashBox })),
+);
+const CashSelector = lazy(() =>
+  import("./pages/admin/CashSelector").then((m) => ({ default: m.CashSelector })),
+);
+const NewTransaction = lazy(() =>
+  import("./pages/admin/NewTransaction").then((m) => ({ default: m.NewTransaction })),
+);
+const Pendientes = lazy(() =>
+  import("./pages/admin/Pendientes").then((m) => ({ default: m.Pendientes })),
+);
+const ReporteServicios = lazy(() =>
+  import("./pages/admin/ReporteServicios").then((m) => ({ default: m.ReporteServicios })),
+);
+const ReporteProductos = lazy(() =>
+  import("./pages/admin/ReporteProductos").then((m) => ({ default: m.ReporteProductos })),
+);
+const ReporteEmpleados = lazy(() =>
+  import("./pages/admin/ReporteEmpleados").then((m) => ({ default: m.ReporteEmpleados })),
+);
+const Cupones = lazy(() =>
+  import("./pages/admin/Cupones").then((m) => ({ default: m.Cupones })),
+);
+const RemindersAdmin = lazy(() =>
+  import("./pages/admin/RemindersAdmin").then((m) => ({ default: m.RemindersAdmin })),
+);
+const SucursalSelectorDialog = lazy(() =>
+  import("@/pages/admin/SucursalSelectorDialog").then((m) => ({
+    default: m.SucursalSelectorDialog,
+  })),
+);
 
 const queryClient = new QueryClient();
 

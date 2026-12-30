@@ -1,3 +1,4 @@
+import { fechaDeDia } from "@/lib/fechas";
 import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -109,7 +110,7 @@ function toLocalYMD(date: Date): string {
 }
 
 function diasRestantes(fechaVencimiento: Date | string): number {
-  const fv = new Date(fechaVencimiento);
+  const fv = fechaDeDia(fechaVencimiento);
   fv.setHours(0, 0, 0, 0);
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
@@ -544,13 +545,13 @@ export function RegisterMember() {
         today.setHours(0, 0, 0, 0);
 
         const active = allSubs.filter((sub) => {
-          const fv = new Date(sub.fechaVencimiento);
+          const fv = fechaDeDia(sub.fechaVencimiento);
           fv.setHours(0, 0, 0, 0);
           return sub.estadoInscripcion === "activo" && !isBefore(fv, today);
         });
 
         const future = allSubs.filter((sub) => {
-          const fi = new Date(sub.fechaInicio);
+          const fi = fechaDeDia(sub.fechaInicio);
           fi.setHours(0, 0, 0, 0);
           return sub.estadoInscripcion === "inactivo" && isAfter(fi, today);
         });
@@ -631,7 +632,7 @@ export function RegisterMember() {
     );
     if (!activeSub) return { hasActive: false, canScheduleFuture: false };
 
-    const expirationDate = new Date(activeSub.fechaVencimiento);
+    const expirationDate = fechaDeDia(activeSub.fechaVencimiento);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const exp = new Date(expirationDate);
@@ -1482,7 +1483,7 @@ export function RegisterMember() {
         ci: p.ci,
         telefono: p.telefono,
         fechaNacimiento: p.fechaNacimiento
-          ? toLocalYMD(new Date(p.fechaNacimiento))
+          ? toLocalYMD(fechaDeDia(p.fechaNacimiento))
           : null,
       }));
 

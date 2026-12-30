@@ -1,5 +1,5 @@
 // src/components/AdminLayout.tsx
-import { Fragment, useState, useEffect, useRef } from "react";
+import { Fragment, Suspense, useState, useEffect, useRef } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   Users,
@@ -43,7 +43,7 @@ import { toast } from "@/hooks/use-toast";
 import { useFingerprintIdentify } from "@/hooks/useFingerprintIdentify";
 import * as AccessApi from "@/api/AccessApi";
 import { ApiMember } from "@/api/AccessApi";
-import wellnessLogo from "@/assets/wellness-logo-dark.png";
+import wellnessLogo from "@/assets/wellness-logo-dark.webp";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { SellProducts } from "@/pages/admin/SellProducts";
 import { SucursalSelectorDialog } from "@/pages/admin/SucursalSelectorDialog";
@@ -1011,7 +1011,15 @@ export function AdminLayout() {
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
               {/* key: al cambiar de sucursal la vista empieza de cero */}
               <Fragment key={user?.idsucursal ?? "sin-sucursal"}>
-                <Outlet />
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center py-20">
+                      <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-primary" />
+                    </div>
+                  }
+                >
+                  <Outlet />
+                </Suspense>
               </Fragment>
             </div>
           </div>

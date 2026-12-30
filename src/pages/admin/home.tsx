@@ -14,8 +14,8 @@ import {
   Scale,
   X,
 } from "lucide-react";
-import wellnessLogo from "@/assets/wellness-logo-dark.png";
-import heroImage from "@/assets/img-wellness/musculacion.jpg";
+import wellnessLogo from "@/assets/wellness-logo-dark.webp";
+import heroImage from "@/assets/img-wellness/musculacion.webp";
 import { cn } from "@/lib/utils";
 import "./landing.css";
 
@@ -190,6 +190,18 @@ export function Home() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Las animaciones continuas se detienen cuando no se ven
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e) =>
+        e.target.toggleAttribute("data-fuera", !e.isIntersecting),
+      );
+    });
+    document.querySelectorAll(".wl-continua").forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, []);
+
   // Marca en el menú la sección que se está viendo
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -241,7 +253,7 @@ export function Home() {
         className={cn(
           "wl-header fixed inset-x-0 top-0 z-50 border-b",
           scrolled || menuOpen
-            ? "bg-background/85 backdrop-blur-xl border-white/[0.07] shadow-[0_10px_30px_-20px_rgba(0,0,0,0.9)]"
+            ? "bg-background border-white/[0.07] shadow-[0_10px_30px_-20px_rgba(0,0,0,0.9)]"
             : "bg-transparent border-transparent",
         )}
       >
@@ -265,7 +277,7 @@ export function Home() {
           </button>
 
           <nav
-            className="hidden items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.03] p-1 backdrop-blur-md lg:flex"
+            className="hidden items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.03] p-1 lg:flex"
             aria-label="Secciones"
           >
             {SECCIONES.map((s) => (
@@ -361,9 +373,9 @@ export function Home() {
           />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,hsl(0_0%_4%/0.96)_0%,hsl(0_0%_4%/0.82)_45%,hsl(0_0%_4%/0.55)_100%)]" />
           <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-background to-transparent" />
-          <div className="wl-float absolute -left-40 top-1/3 -z-10 h-[28rem] w-[28rem] rounded-full bg-primary/20 blur-[120px]" />
+          <div className="wl-float wl-continua absolute -left-[23rem] top-[calc(33%-13rem)] -z-10 h-[54rem] w-[54rem] opacity-20" />
           <div
-            className="wl-float absolute -right-32 bottom-10 -z-10 h-72 w-72 rounded-full bg-primary/10 blur-[100px]"
+            className="wl-float wl-continua absolute -right-[19rem] -bottom-[8.5rem] -z-10 h-[40rem] w-[40rem] opacity-10"
             style={{ animationDelay: "-6s" }}
           />
 
@@ -378,7 +390,7 @@ export function Home() {
               >
                 Supera tus
                 <br />
-                <span className="wl-shine-text relative inline-block">
+                <span className="wl-shine-text wl-continua relative inline-block">
                   límites
                   <svg
                     aria-hidden="true"
@@ -432,7 +444,7 @@ export function Home() {
                 {horarioHoy && (
                   <span className="wl-chip">
                     <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" />
+                      <span className="absolute inline-flex h-full w-full wl-continua animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" />
                       <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                     </span>
                     Hoy: {horarioHoy.horas}
@@ -459,7 +471,7 @@ export function Home() {
           <button
             onClick={() => irA("planes")}
             aria-label="Bajar a los planes"
-            className="wl-bounce absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-[0.25em] text-white/50 transition-colors hover:text-white lg:flex"
+            className="wl-bounce wl-continua absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-[0.25em] text-white/50 transition-colors hover:text-white lg:flex"
           >
             Desliza
             <ChevronDown className="h-4 w-4" />
@@ -469,8 +481,8 @@ export function Home() {
         {/* ================= FRANJA ANIMADA ================= */}
         {/* El contenedor recorta la franja inclinada para que no genere scroll lateral */}
         <div aria-hidden="true" className="relative z-10 -my-6 overflow-hidden py-6">
-        <div className="-ml-[5%] w-[110%] -rotate-[1.5deg] overflow-hidden border-y border-primary/40 bg-primary py-3 shadow-[0_20px_50px_-20px_hsl(353_74%_47%/0.7)] sm:py-4">
-          <div className="wl-marquee flex w-max">
+        <div className="-ml-[5%] w-[110%] -rotate-[1.5deg] border-y border-primary/40 bg-primary py-3 shadow-[0_20px_50px_-20px_hsl(353_74%_47%/0.7)] sm:py-4">
+          <div className="wl-marquee wl-continua flex w-max">
             {[0, 1].map((copia) => (
               <div key={copia} className="flex shrink-0 items-center">
                 {AREAS.map((a) => (
@@ -508,7 +520,7 @@ export function Home() {
 
         {/* ================= LLAMADO FINAL ================= */}
         <section className="container mx-auto px-4 pb-20">
-          <div className="wl-cta-border wl-grain relative isolate overflow-hidden rounded-[1.75rem] border border-primary/25 bg-[radial-gradient(120%_140%_at_0%_0%,hsl(353_74%_47%/0.35),transparent_55%),linear-gradient(180deg,hsl(0_0%_9%),hsl(0_0%_6%))] px-6 py-12 sm:px-12 sm:py-16">
+          <div className="wl-cta-border wl-continua wl-grain relative isolate overflow-hidden rounded-[1.75rem] border border-primary/25 bg-[radial-gradient(120%_140%_at_0%_0%,hsl(353_74%_47%/0.35),transparent_55%),linear-gradient(180deg,hsl(0_0%_9%),hsl(0_0%_6%))] px-6 py-12 sm:px-12 sm:py-16">
             <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
               <div>
                 <p className="wl-eyebrow">Tu momento es ahora</p>
@@ -518,7 +530,7 @@ export function Home() {
                   <span className="text-primary">es falta de decisión</span>
                 </h2>
               </div>
-              <button onClick={irAConsulta} className="wl-btn wl-btn-primary wl-btn-shine wl-pulse shrink-0">
+              <button onClick={irAConsulta} className="wl-btn wl-btn-primary wl-btn-shine wl-pulse wl-continua shrink-0">
                 Inscribirse
                 <ArrowRight className="h-4 w-4" />
               </button>

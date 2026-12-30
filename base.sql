@@ -191,7 +191,7 @@ CREATE TABLE servicio_sucursal (
 -- ============================================================
 CREATE TABLE inscripciones (
     id SERIAL PRIMARY KEY,
-    persona_id INTEGER NOT NULL,
+    persona_id INTEGER, -- NULL: servicio sin persona
     servicio_id INTEGER NOT NULL,
     sucursal_id INTEGER NOT NULL,
     fecha_inicio DATE NOT NULL,
@@ -288,7 +288,7 @@ CREATE TABLE cupon_sucursal (
 -- ============================================================
 CREATE TABLE ventas_servicios (
     id SERIAL PRIMARY KEY,
-    persona_id INTEGER NOT NULL,
+    persona_id INTEGER, -- NULL: servicio sin persona
     empleado_id INTEGER NOT NULL,
     cupon_id INTEGER,
     subtotal DECIMAL(15, 2) NOT NULL,

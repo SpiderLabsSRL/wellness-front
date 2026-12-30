@@ -1,4 +1,5 @@
 // src/api/MemberListapi.ts
+import { fechaDeDia } from "@/lib/fechas";
 import axios from "axios";
 import { getStoredUserData } from "./loginapi";
 
@@ -10,6 +11,8 @@ export interface Service {
   expirationDate: string;
   status: "active" | "inactive";
   ingresos_disponibles: number | null;
+  // Sucursal de esta inscripción (un miembro puede estar en varias)
+  sucursal?: string;
 }
 
 export interface Member {
@@ -84,7 +87,8 @@ export const isServiceActive = (service: Service | undefined): boolean => {
   if (service.expirationDate) {
     try {
       const today = new Date();
-      const expirationDate = new Date(service.expirationDate);
+      today.setHours(0, 0, 0, 0);
+      const expirationDate = fechaDeDia(service.expirationDate);
       if (expirationDate < today) return false;
     } catch (error) {
       return false;
@@ -437,13 +441,14 @@ export const updateServiceDates = async (
   startDate: string,
   expirationDate: string,
   motivo: string,
+  sucursalId?: string,
 ): Promise<{ message: string }> => {
   try {
     const token = getToken();
 
     const response = await axios.put<{ message: string }>(
       `${API_URL}/members/${memberId}/service-dates`,
-      { serviceName, startDate, expirationDate, motivo },
+      { serviceName, startDate, expirationDate, motivo, sucursalId },
       {
         headers: {
           "Content-Type": "application/json",

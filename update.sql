@@ -121,3 +121,10 @@ UPDATE empleados SET rol = 'entrenador' WHERE rol = 'zumba';
 ALTER TABLE empleados DROP CONSTRAINT IF EXISTS empleados_rol_check;
 ALTER TABLE empleados ADD CONSTRAINT empleados_rol_check
     CHECK (rol IN ('admin', 'recepcionista', 'entrenador', 'limpieza', 'lactobar'));
+
+-- ============================================
+-- Servicios "sin persona" (cantidad_personas = 0): la venta y la inscripción
+-- se guardan sin cliente. Con NOT NULL el registro fallaba siempre.
+-- ============================================
+ALTER TABLE inscripciones ALTER COLUMN persona_id DROP NOT NULL;
+ALTER TABLE ventas_servicios ALTER COLUMN persona_id DROP NOT NULL;

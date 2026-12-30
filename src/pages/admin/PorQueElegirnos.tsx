@@ -4,10 +4,10 @@ import { ArrowUpRight, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Imágenes de WELLNESS GYM
-import imgDecision from "../../assets/img-wellness/decision.jpg";
-import imgMusculacion from "../../assets/img-wellness/musculacion.jpg";
-import imgPiscina from "../../assets/img-wellness/piscina.jpg";
-import imgSauna from "../../assets/img-wellness/sauna.jpg";
+import imgDecision from "../../assets/img-wellness/decision.webp";
+import imgMusculacion from "../../assets/img-wellness/musculacion.webp";
+import imgPiscina from "../../assets/img-wellness/piscina.webp";
+import imgSauna from "../../assets/img-wellness/sauna.webp";
 import imgPilates from "../../assets/img-wellness/pilates.webp";
 import imgSpa from "../../assets/img-wellness/spa.webp";
 import imgHidrogimnasia from "../../assets/img-wellness/hidrogimnasia.webp";

@@ -72,7 +72,7 @@ const getProductImageUrl = (imagen: string | null): string => {
   if (imagen.startsWith("data:")) {
     return imagen;
   }
-  const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:4000";
+  const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
   const cleanPath = imagen.startsWith("/") ? imagen : `/${imagen}`;
   return `${baseUrl}${cleanPath}`;
 };

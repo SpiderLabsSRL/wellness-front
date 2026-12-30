@@ -568,7 +568,14 @@ export function MembersList() {
         // ✅ Agrupar por persona (id) combinando sucursales
         const groupedMap = new Map<string, Member & { sucursales: string[] }>();
 
-        data.members.forEach((member) => {
+        data.members.forEach((original) => {
+          const member = {
+            ...original,
+            services: original.services.map((s) => ({
+              ...s,
+              sucursal: original.sucursal,
+            })),
+          };
           // ✅ Si NO es admin y esta persona no pertenece a su sucursal, ignorar
           if (!isAdmin && mySucursal && member.sucursal !== mySucursal) {
             return;
@@ -603,14 +610,6 @@ export function MembersList() {
 
         const uniqueMembers = Array.from(groupedMap.values());
 
-        console.log(
-          "🔍 Miembros agrupados (página " + page + "):",
-          uniqueMembers.map((m) => ({
-            id: m.id,
-            name: m.name,
-            sucursales: m.sucursales,
-          })),
-        );
 
         setMembers(uniqueMembers);
         setFilteredMembers(uniqueMembers);
@@ -760,6 +759,7 @@ export function MembersList() {
         editServiceDatesData.startDate,
         editServiceDatesData.expirationDate,
         motivo,
+        serviceToEditDates.sucursal || selectedMember.sucursal,
       );
 
       toast({

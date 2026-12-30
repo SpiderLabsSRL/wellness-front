@@ -1,3 +1,4 @@
+import { fechaDeDia } from "@/lib/fechas";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,7 +48,7 @@ interface ServiceSelectionProps {
 const isSubscriptionActive = (subscription: ActiveSubscription): boolean => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const expirationDate = new Date(subscription.fechaVencimiento);
+  const expirationDate = fechaDeDia(subscription.fechaVencimiento);
   expirationDate.setHours(0, 0, 0, 0);
   return (
     subscription.estadoInscripcion === "activo" &&
@@ -153,7 +154,7 @@ export default function ServiceSelection({
       (sub) => sub.tipo === tipo && isSubscriptionActive(sub)
     );
     if (activeSub) {
-      return new Date(activeSub.fechaVencimiento);
+      return fechaDeDia(activeSub.fechaVencimiento);
     }
     return null;
   };
@@ -251,7 +252,7 @@ export default function ServiceSelection({
     const { active, subscription } = isServiceActiveForPerson(service);
 
     if (active && subscription) {
-      const expirationDate = new Date(subscription.fechaVencimiento);
+      const expirationDate = fechaDeDia(subscription.fechaVencimiento);
       const daysLeft = differenceInDays(expirationDate, new Date());
       return {
         disabled: false,
