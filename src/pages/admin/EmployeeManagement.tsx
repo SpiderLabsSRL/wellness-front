@@ -33,6 +33,7 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
+import { nombreCargo } from "@/lib/disciplinas";
 import {
   getEmployees,
   createEmployee,
@@ -930,8 +931,8 @@ export function EmployeeManagement() {
                       </SelectTrigger>
                       <SelectContent>
                         {CARGOS.map((c) => (
-                          <SelectItem key={c} value={c} className="capitalize">
-                            <span>{c}</span>
+                          <SelectItem key={c} value={c}>
+                            <span>{nombreCargo(c)}</span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1327,8 +1328,8 @@ export function EmployeeManagement() {
                 <SelectContent>
                   <SelectItem value="all">Todos los cargos</SelectItem>
                   {CARGOS.map((c) => (
-                    <SelectItem key={c} value={c} className="capitalize">
-                      <span>{c}</span>
+                    <SelectItem key={c} value={c}>
+                      <span>{nombreCargo(c)}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1381,7 +1382,7 @@ export function EmployeeManagement() {
                     </TableCell>
                     <TableCell>{employee.ci}</TableCell>
                     <TableCell>{employee.telefono}</TableCell>
-                    <TableCell className="capitalize">{employee.cargo}</TableCell>
+                    <TableCell>{nombreCargo(employee.cargo)}</TableCell>
                     <TableCell>{employee.sucursal || "-"}</TableCell>
                     <TableCell>
                       {employee.cargo && !ROLES_SIN_CAJA.includes(employee.cargo)
@@ -1536,7 +1537,7 @@ export function EmployeeManagement() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Cargo:</span>
-                  <span className="capitalize">{employee.cargo}</span>
+                  <span>{nombreCargo(employee.cargo)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Sucursal:</span>

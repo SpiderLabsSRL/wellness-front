@@ -269,6 +269,9 @@ const MemberServices: React.FC<{
             <div className="flex justify-between items-start">
               <div className="flex-1">
                 <span className="font-medium">{service.name}</span>
+                {service.horario && (
+                  <div className="text-xs mt-0.5">{service.horario}</div>
+                )}
                 <div className="text-xs space-y-0.5 mt-1">
                   <div>
                     <span className="text-muted-foreground">Inicio: </span>

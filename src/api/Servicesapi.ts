@@ -2,6 +2,33 @@ import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
+// Pilates, hidrogimnasia, hidroterapia y natación
+export interface HorarioCoach {
+  id?: number;
+  coachId: number;
+  coach: string;
+  coachActivo?: boolean;
+  sucursalId: string;
+  /** 1 = Lunes ... 7 = Domingo */
+  dia: number;
+  inicio: string;
+  fin: string;
+  inscritos?: number;
+}
+
+export interface Coach {
+  id: number;
+  nombre: string;
+  disciplina: string;
+  sucursalId: number | null;
+}
+
+// El mensaje del servidor dice qué corregir; el de axios, solo el código
+const conMensaje = <T,>(peticion: Promise<T>): Promise<T> =>
+  peticion.catch((e) => {
+    throw new Error(e.response?.data?.message || e.message);
+  });
+
 // Interfaces completas
 export interface Service {
   id: string;
@@ -23,6 +50,9 @@ export interface Service {
   specificDays?: string[];
   requiredPeopleEnabled?: boolean;
   requiredPeople?: number;
+  clasesPorSemana?: number | null;
+  cupoHorario?: number | null;
+  horariosCoach?: HorarioCoach[];
 }
 
 export interface Sucursal {
@@ -54,6 +84,9 @@ export interface ServiceFormData {
   specificDays: string[];
   requiredPeopleEnabled: boolean;
   requiredPeople: number | string;
+  clasesPorSemana: number | string;
+  cupoHorario: number | string;
+  horariosCoach: HorarioCoach[];
 }
 
 export interface ApiErrorResponse {
@@ -105,6 +138,9 @@ const buildServicePayload = (serviceData: ServiceFormData) => {
     specificDays: serviceData.hasSpecificDays ? serviceData.specificDays : undefined,
     requiredPeopleEnabled: serviceData.requiredPeopleEnabled,
     requiredPeople,
+    clasesPorSemana: Number(serviceData.clasesPorSemana) || null,
+    cupoHorario: Number(serviceData.cupoHorario) || null,
+    horariosCoach: serviceData.horariosCoach,
   };
 };
 
@@ -150,10 +186,19 @@ export const getServiceTypes = async (): Promise<ServiceType[]> => {
   return response.data;
 };
 
+// Trabajadores que pueden dar pilates, hidrogimnasia, hidroterapia o natación
+export const getCoaches = async (): Promise<Coach[]> => {
+  const token = localStorage.getItem("token");
+  const response = await axios.get<Coach[]>(`${API_URL}/services/coaches`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.data;
+};
+
 // Crear un nuevo tipo de servicio
 export const createServiceType = async (name: string): Promise<ServiceType> => {
   const token = localStorage.getItem("token");
-  const response = await axios.post<ServiceType>(
+  const response = await conMensaje(axios.post<ServiceType>(
     `${API_URL}/services/types`,
     { name },
     {
@@ -162,7 +207,7 @@ export const createServiceType = async (name: string): Promise<ServiceType> => {
         Authorization: `Bearer ${token}`,
       },
     }
-  );
+  ));
   return response.data;
 };
 
@@ -173,7 +218,7 @@ export const createService = async (
   const token = localStorage.getItem("token");
   const dataToSend = buildServicePayload(serviceData);
 
-  const response = await axios.post<Service>(
+  const response = await conMensaje(axios.post<Service>(
     `${API_URL}/services`,
     dataToSend,
     {
@@ -182,7 +227,7 @@ export const createService = async (
         Authorization: `Bearer ${token}`,
       },
     }
-  );
+  ));
   return response.data;
 };
 
@@ -194,7 +239,7 @@ export const updateService = async (
   const token = localStorage.getItem("token");
   const dataToSend = buildServicePayload(serviceData);
 
-  const response = await axios.put<Service>(
+  const response = await conMensaje(axios.put<Service>(
     `${API_URL}/services/${id}`,
     dataToSend,
     {
@@ -203,7 +248,7 @@ export const updateService = async (
         Authorization: `Bearer ${token}`,
       },
     }
-  );
+  ));
   return response.data;
 };
 

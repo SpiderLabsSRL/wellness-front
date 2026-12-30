@@ -8,6 +8,11 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TimePicker } from "@/components/ui/time-picker";
+import {
+  HorariosCoachEditor,
+  errorConfiguracionCoach,
+} from "@/components/HorariosCoachEditor";
+import { disciplinaDeTipo, hora12, nombreDia } from "@/lib/disciplinas";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -123,6 +128,9 @@ export function Services() {
     specificDays: [],
     requiredPeopleEnabled: false,
     requiredPeople: "",
+    clasesPorSemana: "",
+    cupoHorario: 4,
+    horariosCoach: [],
   });
 
   const [loading, setLoading] = useState(true);
@@ -210,6 +218,9 @@ export function Services() {
       specificDays: [],
       requiredPeopleEnabled: false,
       requiredPeople: "",
+      clasesPorSemana: "",
+      cupoHorario: 4,
+      horariosCoach: [],
     });
     setEditingService(null);
   };
@@ -243,6 +254,21 @@ export function Services() {
     }
   };
 
+  // Pilates, hidrogimnasia, hidroterapia y natación: horarios por coach
+  const disciplina = disciplinaDeTipo(
+    serviceTypes.find((type) => type.id === formData.serviceType)?.name
+  );
+  const editorCoach = disciplina && (
+    <HorariosCoachEditor
+      disciplina={disciplina}
+      valor={formData}
+      onChange={(cambio) => setFormData((prev) => ({ ...prev, ...cambio }))}
+      sucursales={sucursales.filter((s) =>
+        formData.sucursales.includes(s.id.toString())
+      )}
+    />
+  );
+
   const validateForm = (): string | null => {
     if (!formData.name || formData.price <= 0) {
       return "Complete todos los campos obligatorios";
@@ -257,7 +283,7 @@ export function Services() {
     if (formData.sucursales.length === 0) {
       return "Seleccione al menos una sucursal donde estará disponible el servicio";
     }
-    if (formData.multisucursal && formData.sucursalesMultisucursal.length < 2) {
+    if (!disciplina && formData.multisucursal && formData.sucursalesMultisucursal.length < 2) {
       return "Para servicios multisucursal debe seleccionar al menos 2 sucursales";
     }
     if (
@@ -266,6 +292,12 @@ export function Services() {
       Number(formData.cantidadDuracion) <= 0
     ) {
       return "La cantidad de duración debe ser mayor a 0";
+    }
+    if (disciplina) {
+      if (formData.requiredPeopleEnabled && !(Number(formData.requiredPeople) >= 1)) {
+        return "Este servicio necesita al menos 1 persona";
+      }
+      return errorConfiguracionCoach(formData, formData.sucursales);
     }
     if (formData.hasTimeRange && (!formData.startTime || !formData.endTime)) {
       return "Seleccione la hora de inicio y fin";
@@ -311,6 +343,8 @@ export function Services() {
   const toApiFormData = (data: ServiceFormDataLocal): ServiceFormData => ({
     ...data,
     tipoDuracion: (data.tipoDuracion || "dias") as "dias" | "meses",
+    // Cada clase con coach es en una sucursal
+    ...(disciplina && { multisucursal: false, sucursalesMultisucursal: [] }),
   });
 
   const handleAddService = async () => {
@@ -461,6 +495,9 @@ export function Services() {
       specificDays: service.specificDays || [],
       requiredPeopleEnabled: service.requiredPeopleEnabled || false,
       requiredPeople: service.requiredPeople ?? "",
+      clasesPorSemana: service.clasesPorSemana ?? "",
+      cupoHorario: service.cupoHorario ?? 4,
+      horariosCoach: service.horariosCoach ?? [],
     });
   };
 
@@ -625,6 +662,34 @@ export function Services() {
                         </Badge>
                       )}
                   </div>
+                </div>
+                <Separator />
+              </>
+            )}
+
+            {!!service.clasesPorSemana && (
+              <>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-2 block">
+                    Horarios por coach: {service.clasesPorSemana}{" "}
+                    {service.clasesPorSemana === 1 ? "clase" : "clases"} por semana,
+                    cupo de {service.cupoHorario} por horario
+                  </Label>
+                  <ul className="space-y-1 text-sm">
+                    {[...(service.horariosCoach || [])]
+                      .sort((a, b) => a.coach.localeCompare(b.coach))
+                      .map((h) => (
+                        <li key={h.id} className="flex flex-wrap justify-between gap-x-3">
+                          <span>
+                            {h.coach} · {nombreDia(h.dia)} {hora12(h.inicio)} -{" "}
+                            {hora12(h.fin)}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {h.inscritos || 0} de {service.cupoHorario}
+                          </span>
+                        </li>
+                      ))}
+                  </ul>
                 </div>
                 <Separator />
               </>
@@ -943,7 +1008,7 @@ export function Services() {
               <Separator />
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className={disciplina ? "hidden" : "flex items-center justify-between"}>
                   <div className="flex items-center space-x-2">
                     <Clock className="h-4 w-4" />
                     <Label htmlFor="hasTimeRange">Rango de horarios</Label>
@@ -957,7 +1022,7 @@ export function Services() {
                   />
                 </div>
 
-                {formData.hasTimeRange && (
+                {!disciplina && formData.hasTimeRange && (
                   <div className="grid grid-cols-2 gap-4 pl-6">
                     <div className="space-y-2">
                       <Label htmlFor="startTime">Hora de inicio</Label>
@@ -980,7 +1045,7 @@ export function Services() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between">
+                <div className={disciplina ? "hidden" : "flex items-center justify-between"}>
                   <div className="flex items-center space-x-2">
                     <Calendar className="h-4 w-4" />
                     <Label htmlFor="hasSpecificDays">Días específicos</Label>
@@ -997,7 +1062,7 @@ export function Services() {
                   />
                 </div>
 
-                {formData.hasSpecificDays && (
+                {!disciplina && formData.hasSpecificDays && (
                   <div className="pl-6">
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2 border rounded-md">
                       {WEEKDAYS.map((day) => (
@@ -1128,7 +1193,9 @@ export function Services() {
                 </div>
               </div>
 
-              <div className={unaSucursal ? "hidden" : "flex items-center space-x-2 py-2"}>
+              {editorCoach}
+
+              <div className={unaSucursal || disciplina ? "hidden" : "flex items-center space-x-2 py-2"}>
                 <Switch
                   id="multisucursal"
                   checked={formData.multisucursal}
@@ -1143,7 +1210,7 @@ export function Services() {
                 </Label>
               </div>
 
-              {formData.multisucursal && (
+              {!disciplina && formData.multisucursal && (
                 <div className="space-y-2">
                   <Label className="flex items-center text-primary">
                     <Building2 className="h-4 w-4 mr-2" />
@@ -1728,7 +1795,7 @@ export function Services() {
                           <Separator />
 
                           <div className="space-y-4">
-                            <div className="flex items-center justify-between">
+                            <div className={disciplina ? "hidden" : "flex items-center justify-between"}>
                               <div className="flex items-center space-x-2">
                                 <Clock className="h-4 w-4" />
                                 <Label htmlFor="editHasTimeRange">
@@ -1747,7 +1814,7 @@ export function Services() {
                               />
                             </div>
 
-                            {formData.hasTimeRange && (
+                            {!disciplina && formData.hasTimeRange && (
                               <div className="grid grid-cols-2 gap-4 pl-6">
                                 <div className="space-y-2">
                                   <Label htmlFor="editStartTime">
@@ -1780,7 +1847,7 @@ export function Services() {
                               </div>
                             )}
 
-                            <div className="flex items-center justify-between">
+                            <div className={disciplina ? "hidden" : "flex items-center justify-between"}>
                               <div className="flex items-center space-x-2">
                                 <Calendar className="h-4 w-4" />
                                 <Label htmlFor="editHasSpecificDays">
@@ -1799,7 +1866,7 @@ export function Services() {
                               />
                             </div>
 
-                            {formData.hasSpecificDays && (
+                            {!disciplina && formData.hasSpecificDays && (
                               <div className="pl-6">
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2 border rounded-md">
                                   {WEEKDAYS.map((day) => (
@@ -1945,7 +2012,9 @@ export function Services() {
                             </div>
                           </div>
 
-                          <div className={unaSucursal ? "hidden" : "flex items-center space-x-2 py-2"}>
+                          {editorCoach}
+
+                          <div className={unaSucursal || disciplina ? "hidden" : "flex items-center space-x-2 py-2"}>
                             <Switch
                               id="editMultisucursal"
                               checked={formData.multisucursal}
@@ -1960,7 +2029,7 @@ export function Services() {
                             </Label>
                           </div>
 
-                          {formData.multisucursal && (
+                          {!disciplina && formData.multisucursal && (
                             <div className="space-y-2">
                               <Label className="flex items-center text-primary">
                                 <Building2 className="h-4 w-4 mr-2" />
@@ -2584,7 +2653,7 @@ export function Services() {
                               <Separator />
 
                               <div className="space-y-4">
-                                <div className="flex items-center justify-between">
+                                <div className={disciplina ? "hidden" : "flex items-center justify-between"}>
                                   <div className="flex items-center space-x-2">
                                     <Clock className="h-4 w-4" />
                                     <Label htmlFor="editHasTimeRange">
@@ -2603,7 +2672,7 @@ export function Services() {
                                   />
                                 </div>
 
-                                {formData.hasTimeRange && (
+                                {!disciplina && formData.hasTimeRange && (
                                   <div className="grid grid-cols-2 gap-4 pl-6">
                                     <div className="space-y-2">
                                       <Label htmlFor="editStartTime">
@@ -2636,7 +2705,7 @@ export function Services() {
                                   </div>
                                 )}
 
-                                <div className="flex items-center justify-between">
+                                <div className={disciplina ? "hidden" : "flex items-center justify-between"}>
                                   <div className="flex items-center space-x-2">
                                     <Calendar className="h-4 w-4" />
                                     <Label htmlFor="editHasSpecificDays">
@@ -2655,7 +2724,7 @@ export function Services() {
                                   />
                                 </div>
 
-                                {formData.hasSpecificDays && (
+                                {!disciplina && formData.hasSpecificDays && (
                                   <div className="pl-6">
                                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2 border rounded-md">
                                       {WEEKDAYS.map((day) => (
@@ -2801,7 +2870,9 @@ export function Services() {
                                 </div>
                               </div>
 
-                              <div className={unaSucursal ? "hidden" : "flex items-center space-x-2 py-2"}>
+                              {editorCoach}
+
+                              <div className={unaSucursal || disciplina ? "hidden" : "flex items-center space-x-2 py-2"}>
                                 <Switch
                                   id="editMultisucursal"
                                   checked={formData.multisucursal}
@@ -2816,7 +2887,7 @@ export function Services() {
                                 </Label>
                               </div>
 
-                              {formData.multisucursal && (
+                              {!disciplina && formData.multisucursal && (
                                 <div className="space-y-2">
                                   <Label className="flex items-center text-primary">
                                     <Building2 className="h-4 w-4 mr-2" />

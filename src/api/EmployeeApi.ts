@@ -1,4 +1,5 @@
 import axios from "axios";
+import { DISCIPLINAS } from "@/lib/disciplinas";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 // ============================================
@@ -141,6 +142,7 @@ export const CARGOS = [
   "entrenador",
   "limpieza",
   "lactobar",
+  ...DISCIPLINAS,
 ] as const;
 
 export const ROLES_CON_ACCESO = ["admin", "recepcionista"];
@@ -150,6 +152,7 @@ export const ROLES_SIN_CAJA = [
   "entrenador",
   "limpieza",
   "lactobar",
+  ...DISCIPLINAS,
 ];
 
 export const DIAS_SEMANA: { id: number; nombre: string }[] = [

@@ -11,6 +11,8 @@ export interface Service {
   expirationDate: string;
   status: "active" | "inactive";
   ingresos_disponibles: number | null;
+  /** "Ana Pérez: Lun 08:00-09:00, ..." en clases con coach */
+  horario?: string | null;
   // Sucursal de esta inscripción (un miembro puede estar en varias)
   sucursal?: string;
 }

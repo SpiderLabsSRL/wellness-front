@@ -108,6 +108,7 @@ CREATE TABLE IF NOT EXISTS recordatorios_enviados (
     UNIQUE (inscripcion_id, tipo)
 );
 CREATE INDEX IF NOT EXISTS idx_recordatorios_persona_sucursal_tipo ON recordatorios_enviados(persona_id, sucursal_id, tipo);
+ALTER TABLE recordatorios_enviados ENABLE ROW LEVEL SECURITY;
 
 -- ============================================
 -- Se elimina Zumba
@@ -120,7 +121,8 @@ WHERE ts.nombre = 'Zumba'
 UPDATE empleados SET rol = 'entrenador' WHERE rol = 'zumba';
 ALTER TABLE empleados DROP CONSTRAINT IF EXISTS empleados_rol_check;
 ALTER TABLE empleados ADD CONSTRAINT empleados_rol_check
-    CHECK (rol IN ('admin', 'recepcionista', 'entrenador', 'limpieza', 'lactobar'));
+    CHECK (rol IN ('admin', 'recepcionista', 'entrenador', 'limpieza', 'lactobar',
+                   'pilates', 'hidrogimnasia', 'hidroterapia', 'natacion'));
 
 -- ============================================
 -- Servicios "sin persona" (cantidad_personas = 0): la venta y la inscripción
@@ -128,3 +130,52 @@ ALTER TABLE empleados ADD CONSTRAINT empleados_rol_check
 -- ============================================
 ALTER TABLE inscripciones ALTER COLUMN persona_id DROP NOT NULL;
 ALTER TABLE ventas_servicios ALTER COLUMN persona_id DROP NOT NULL;
+
+-- ============================================
+-- Horarios por coach con cupo: pilates, hidrogimnasia, hidroterapia, natación
+-- ============================================
+ALTER TABLE empleados DROP CONSTRAINT IF EXISTS empleados_rol_check;
+ALTER TABLE empleados ADD CONSTRAINT empleados_rol_check
+    CHECK (rol IN ('admin', 'recepcionista', 'entrenador', 'limpieza', 'lactobar',
+                   'pilates', 'hidrogimnasia', 'hidroterapia', 'natacion'));
+
+-- Los cuatro tipos de servicio, si todavía no existen con otro nombre parecido
+INSERT INTO tipos_servicio (nombre, estado)
+SELECT v.nombre, 1
+FROM (VALUES ('Pilates', 'pilates'), ('Hidrogimnasia', 'hidrogimnasia'),
+             ('Hidroterapia', 'hidroterapia'), ('Natación', 'natacion')) AS v(nombre, clave)
+WHERE NOT EXISTS (
+    SELECT 1 FROM tipos_servicio t
+    WHERE t.estado = 1
+      AND TRANSLATE(LOWER(t.nombre), 'áéíóúÁÉÍÓÚ', 'aeiouaeiou') LIKE '%' || v.clave || '%'
+);
+
+-- NULL = el servicio no maneja horarios por coach
+ALTER TABLE servicios ADD COLUMN IF NOT EXISTS clases_por_semana SMALLINT CHECK (clases_por_semana > 0);
+ALTER TABLE servicios ADD COLUMN IF NOT EXISTS cupo_horario SMALLINT CHECK (cupo_horario > 0);
+
+CREATE TABLE IF NOT EXISTS horarios_coach (
+    id SERIAL PRIMARY KEY,
+    servicio_id INTEGER NOT NULL REFERENCES servicios(id) ON DELETE CASCADE,
+    empleado_id INTEGER NOT NULL REFERENCES empleados(id),
+    sucursal_id INTEGER NOT NULL REFERENCES sucursales(id),
+    dia_semana SMALLINT NOT NULL CHECK (dia_semana BETWEEN 1 AND 7), -- 1=Lunes, 7=Domingo
+    hora_inicio TIME NOT NULL,
+    hora_fin TIME NOT NULL,
+    estado SMALLINT NOT NULL DEFAULT 1 CHECK (estado IN (0, 1)),     -- 0=quitado, 1=vigente
+    CHECK (hora_fin > hora_inicio)
+);
+CREATE INDEX IF NOT EXISTS idx_horarios_coach_servicio ON horarios_coach(servicio_id);
+CREATE INDEX IF NOT EXISTS idx_horarios_coach_empleado ON horarios_coach(empleado_id, dia_semana);
+
+-- Horarios que eligió cada cliente al inscribirse
+CREATE TABLE IF NOT EXISTS inscripcion_horarios (
+    inscripcion_id INTEGER NOT NULL REFERENCES inscripciones(id) ON DELETE CASCADE,
+    horario_id INTEGER NOT NULL REFERENCES horarios_coach(id),
+    PRIMARY KEY (inscripcion_id, horario_id)
+);
+CREATE INDEX IF NOT EXISTS idx_inscripcion_horarios_horario ON inscripcion_horarios(horario_id);
+
+-- Tablas nuevas: también cerradas al acceso público de Supabase
+ALTER TABLE horarios_coach ENABLE ROW LEVEL SECURITY;
+ALTER TABLE inscripcion_horarios ENABLE ROW LEVEL SECURITY;

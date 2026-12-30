@@ -49,6 +49,10 @@ import {
 import { es } from "date-fns/locale";
 import ClientSelection from "./ClientSelection";
 import ServiceSelection from "./ServiceSelection";
+import {
+  HorariosCoachPicker,
+  type HorariosElegidos,
+} from "@/components/HorariosCoachPicker";
 import { useUser } from "@/contexts/UserContext";
 import { useFingerprintEnroll } from "@/hooks/userFingerprintEnroll";
 import {
@@ -319,6 +323,12 @@ export function RegisterMember() {
   const [pendingEnrollPersonName, setPendingEnrollPersonName] = useState<
     string | null
   >(null);
+
+  // Coach y horarios elegidos por servicio (pilates, natación...)
+  const [horariosElegidos, setHorariosElegidos] = useState<
+    Record<number, HorariosElegidos>
+  >({});
+  const [refrescoCupos, setRefrescoCupos] = useState(0);
 
   const [allServices, setAllServices] = useState<Service[]>([]);
   const servicesRequestId = useRef(0);
@@ -1387,6 +1397,7 @@ export function RegisterMember() {
     setLockedServiceIds([]);
     setLockedPersonDates({});
     setPersonActions({});
+    setHorariosElegidos({});
     setDiscountAmount(0);
     setDiscountReason("");
     setDiscountLocked(false);
@@ -1421,6 +1432,12 @@ export function RegisterMember() {
 
     for (const s of selectedServices) {
       if (s.requierePersonas > 0 && totalPersonsSelected < s.requierePersonas) {
+        return true;
+      }
+      if (
+        s.clasesPorSemana &&
+        horariosElegidos[s.idServicio]?.ids.length !== s.clasesPorSemana
+      ) {
         return true;
       }
     }
@@ -1537,6 +1554,9 @@ export function RegisterMember() {
           precio: service.precio,
           personaIndexes,
           asignaciones,
+          horarioIds: service.clasesPorSemana
+            ? horariosElegidos[service.idServicio]?.ids
+            : undefined,
           sinPersona:
             service.requierePersonas === 0 && personaIndexes.length === 0,
         };
@@ -1590,6 +1610,11 @@ export function RegisterMember() {
         });
       }
     } catch (error: any) {
+      // Pudo llenarse un horario: volver a la pantalla con los cupos de ahora
+      if (selectedServices.some((s) => s.clasesPorSemana)) {
+        setShowConfirmationDialog(false);
+        setRefrescoCupos((n) => n + 1);
+      }
       toast({
         title: "❌ Error",
         description: error.message || "No se pudo completar la inscripción",
@@ -1783,6 +1808,40 @@ export function RegisterMember() {
     );
   };
 
+  const renderHorariosCoach = (service: Service) => {
+    const fechas = Object.values(perPersonDates[service.idServicio] || {});
+    if (!service.clasesPorSemana || !user?.idsucursal || fechas.length === 0) {
+      return null;
+    }
+    const inicios = fechas.map((f) => toLocalYMD(f.startDate)).sort();
+    const fines = fechas.map((f) => toLocalYMD(f.endDate)).sort();
+    return (
+      <div className="ml-7 mt-2 rounded-md border border-border bg-card/60 p-2">
+        <HorariosCoachPicker
+          servicioId={service.idServicio}
+          sucursalId={user.idsucursal}
+          inicio={inicios[0]}
+          fin={fines[fines.length - 1]}
+          personaIds={allPersons
+            .slice(0, service.requierePersonas)
+            .map((p) => p.personaId)
+            .filter((id): id is number => id !== null)}
+          personas={service.requierePersonas}
+          clasesPorSemana={service.clasesPorSemana}
+          elegidos={horariosElegidos[service.idServicio]?.ids || []}
+          onChange={(elegidos) =>
+            setHorariosElegidos((prev) => ({
+              ...prev,
+              [service.idServicio]: elegidos,
+            }))
+          }
+          disabled={!cashRegisterOpen}
+          refresco={refrescoCupos}
+        />
+      </div>
+    );
+  };
+
   if (loadingServices) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -1888,6 +1947,7 @@ export function RegisterMember() {
             )}
             renderPersonDates={renderPersonDatesInServiceCard}
             lockedServiceIds={lockedServiceIds}
+            renderHorarios={renderHorariosCoach}
           />
         </div>
 
@@ -2287,6 +2347,11 @@ export function RegisterMember() {
                           <p key={service.idServicio}>
                             <strong>{service.nombre}</strong> - Bs.{" "}
                             {service.precio}
+                            {!!service.clasesPorSemana && (
+                              <span className="block text-muted-foreground">
+                                {horariosElegidos[service.idServicio]?.texto}
+                              </span>
+                            )}
                           </p>
                         ))}
                         <p>

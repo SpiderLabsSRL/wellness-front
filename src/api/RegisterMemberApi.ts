@@ -16,6 +16,7 @@ export interface BackendService {
   cantidad_duracion: number;
   cantidad_personas: number;
   tipo_servicio: string | null;
+  clases_por_semana: number | null;
 }
 
 export interface BackendPerson {
@@ -76,6 +77,19 @@ export interface Service {
   cantidadDuracion: number;
   requierePersonas: number;
   tipo: string;
+  /** Con valor: se elige coach y esa cantidad de horarios */
+  clasesPorSemana: number | null;
+}
+
+export interface HorarioDisponible {
+  id: number;
+  coachId: number;
+  coach: string;
+  dia: number;
+  inicio: string;
+  fin: string;
+  cupo: number;
+  libres: number;
 }
 
 export interface Person {
@@ -135,6 +149,8 @@ export interface RegistrationService {
    *  ninguna persona seleccionada. El backend registrará la inscripción
    *  con persona_id = NULL. */
   sinPersona?: boolean;
+  /** Horarios de coach elegidos (pilates, natación...) */
+  horarioIds?: number[];
 }
 
 export interface RegistrationRequest {
@@ -232,10 +248,33 @@ export const getServicesByBranch = async (
           ? 1
           : service.cantidad_personas,
       tipo: service.tipo_servicio || "general",
+      clasesPorSemana: service.clases_por_semana ?? null,
     }));
   } catch (error) {
     console.error("Error fetching services:", error);
     throw new Error("No se pudieron cargar los servicios");
+  }
+};
+
+export const getHorariosCoach = async ({
+  servicioId,
+  ...params
+}: {
+  servicioId: number;
+  sucursalId: number;
+  inicio: string;
+  fin: string;
+  personas: string;
+}): Promise<HorarioDisponible[]> => {
+  try {
+    const response = await api.get<HorarioDisponible[]>(
+      `/inscription/services/${servicioId}/horarios-coach`,
+      { params }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching coach schedules:", error);
+    throw new Error("No se pudieron cargar los horarios");
   }
 };
 

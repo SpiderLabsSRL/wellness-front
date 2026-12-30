@@ -40,6 +40,8 @@ interface ServiceSelectionProps {
   requiredPersonsForPlan?: number;
   renderPersonDates?: (service: Service) => React.ReactNode;
   lockedServiceIds?: number[];
+  /** Coach y horarios, en los servicios que los manejan */
+  renderHorarios?: (service: Service) => React.ReactNode;
 }
 
 // ============================================
@@ -78,6 +80,7 @@ export default function ServiceSelection({
   requiredPersonsForPlan = 0,
   renderPersonDates,
   lockedServiceIds = [],
+  renderHorarios,
 }: ServiceSelectionProps) {
   const [serviceSearch, setServiceSearch] = useState("");
   useEffect(() => { setServiceSearch(""); }, [resetTrigger]);
@@ -555,6 +558,8 @@ export default function ServiceSelection({
                   isGrupal &&
                   renderPersonDates &&
                   renderPersonDates(service)}
+
+                {isSelected && renderHorarios?.(service)}
               </div>
             );
           })}

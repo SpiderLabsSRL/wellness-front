@@ -29,6 +29,8 @@ interface BackendPlan {
   endTime?: string | null;
   hasSpecificDays?: boolean;
   specificDays?: string[];
+  clasesPorSemana?: number | null;
+  horariosCoach?: HorarioCoachPlan[];
 }
 
 // ============================================
@@ -38,6 +40,16 @@ export interface PlanSucursal {
   id: number;
   nombre: string;
   disponible: boolean;
+}
+
+export interface HorarioCoachPlan {
+  id: number;
+  coachId: number;
+  coach: string;
+  sucursal: string;
+  dia: number; // 1=Lunes … 7=Domingo
+  inicio: string; // "08:00"
+  fin: string;
 }
 
 export interface Plan {
@@ -56,6 +68,8 @@ export interface Plan {
   endTime: string | null;
   hasSpecificDays: boolean;
   specificDays: string[];
+  clasesPorSemana: number | null;
+  horariosCoach: HorarioCoachPlan[];
 }
 
 export interface PlanRequest {
@@ -124,6 +138,8 @@ const mapBackendPlan = (plan: BackendPlan): Plan => ({
   endTime: plan.endTime || null,
   hasSpecificDays: plan.hasSpecificDays || false,
   specificDays: plan.specificDays || [],
+  clasesPorSemana: plan.clasesPorSemana ?? null,
+  horariosCoach: plan.horariosCoach || [],
 });
 
 // ============================================
