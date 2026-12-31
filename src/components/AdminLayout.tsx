@@ -168,6 +168,9 @@ const additionalSidebarItems: SidebarItem[] = [
   },
 ];
 
+const AVISO_NARANJA = "bg-orange-500 text-black border-orange-600 shadow-lg";
+const LECTOR_DESACTIVADO_KEY = "lectorHuellaDesactivado";
+
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -184,6 +187,10 @@ export function AdminLayout() {
 
   // ✅ Pausa REAL del hook: cuando es true, el hook global se DESCONECTA del lector
   const [fingerprintPaused, setFingerprintPaused] = useState<boolean>(false);
+  // PC sin lector: se recuerda en este navegador y no se intenta conectar
+  const [lectorDesactivado, setLectorDesactivado] = useState<boolean>(
+    () => localStorage.getItem(LECTOR_DESACTIVADO_KEY) === "1",
+  );
   const [fingerprintBusy, setFingerprintBusy] = useState(false);
   const [fingerprintLastCi, setFingerprintLastCi] = useState<string | null>(
     null,
@@ -321,12 +328,39 @@ export function AdminLayout() {
               variant: "success",
             });
           }
-          if (res.tieneDeuda && res.deudaInfo) {
+          // Solo se ve un aviso a la vez: deuda y vencimiento van juntos
+          const deuda = res.tieneDeuda ? res.deudaInfo : null;
+          const { porVencer } = res;
+          if (deuda || porVencer) {
             setTimeout(() => {
               toast({
-                title: "⚠️ Cliente con Deuda",
-                description: `${res.memberName || "Cliente"} debe Bs. ${res.deudaInfo?.montoPendiente.toFixed(2)} por ${res.deudaInfo?.servicioNombre}`,
-                variant: "destructive",
+                title:
+                  deuda && porVencer
+                    ? "⚠️ Deuda y membresía por vencer"
+                    : deuda
+                      ? "⚠️ Cliente con Deuda"
+                      : "⚠️ Membresía por vencer",
+                description: (
+                  <>
+                    <p className="font-semibold">
+                      {res.memberName || "Cliente"}
+                    </p>
+                    {deuda && (
+                      <p>
+                        Debe Bs. {deuda.montoPendiente.toFixed(2)} por{" "}
+                        {deuda.servicioNombre}
+                      </p>
+                    )}
+                    {porVencer && (
+                      <p>
+                        {porVencer.servicioNombre}{" "}
+                        {AccessApi.textoVencimiento(porVencer.dias)}
+                      </p>
+                    )}
+                  </>
+                ),
+                className: AVISO_NARANJA,
+                duration: 8000,
               });
             }, 800);
           }
@@ -370,7 +404,7 @@ export function AdminLayout() {
                 </p>
               </div>
             ),
-            className: "bg-amber-500 text-black border-amber-600 shadow-lg",
+            className: AVISO_NARANJA,
           });
           break;
         }
@@ -402,7 +436,7 @@ export function AdminLayout() {
   // Cuando fingerprintPaused = false → el hook REABRE el EventSource
   const { message: fingerprintMessage, isUnavailable, reconnect } =
     useFingerprintIdentify({
-      enabled: !isMobile && !fingerprintPaused,
+      enabled: !isMobile && !fingerprintPaused && !lectorDesactivado,
       sucursalId: user?.idsucursal,
       onVerified: async (ci: string) => {
         if (!canUseFingerprint) return;
@@ -429,6 +463,20 @@ export function AdminLayout() {
         }
       },
     });
+
+  const cambiarLector = (desactivado: boolean) => {
+    if (desactivado) localStorage.setItem(LECTOR_DESACTIVADO_KEY, "1");
+    else localStorage.removeItem(LECTOR_DESACTIVADO_KEY);
+    setLectorDesactivado(desactivado);
+    toast({
+      title: desactivado
+        ? "Lector de huella desactivado"
+        : "Lector de huella activado",
+      description: desactivado
+        ? "Para volver a usarlo en esta PC: menú de tu usuario → Activar lector de huella."
+        : "Conectando con el lector de esta PC...",
+    });
+  };
 
   const handleLogout = () => {
     (window as any).__FINGERPRINT_PAUSED__ = false;
@@ -585,16 +633,18 @@ export function AdminLayout() {
     setSidebarCollapsed(!sidebarCollapsed);
   };
 
-  const SidebarContent = () => (
+  // Se llama como función, no como <SidebarContent />: al definirse aquí dentro,
+  // React lo volvería a montar en cada render y el menú saltaría arriba.
+  const renderSidebar = () => (
     <div className="flex flex-col h-full">
       <div className="h-[73px] flex-shrink-0 hidden lg:block"></div>
 
       <nav
-        className={`px-4 pb-4 space-y-2 flex-1 overflow-y-auto custom-scrollbar ${
-          sidebarCollapsed ? "px-2" : ""
+        className={`pb-2 flex-1 min-h-0 overflow-y-auto sidebar-scroll ${
+          sidebarCollapsed ? "px-2" : "px-3"
         }`}
       >
-        <div className="pt-4">
+        <div className="pt-3">
           {currentItems.map((item) => {
             const Icon = item.icon;
             const isActive = isActivePath(item.path);
@@ -604,7 +654,7 @@ export function AdminLayout() {
               <div key={item.path}>
                 <button
                   onClick={() => handleItemClick(item)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left gym-transition ${
+                  className={`sidebar-row w-full flex items-center gap-3 px-4 rounded-lg text-left gym-transition ${
                     isActive || (isReports && showReportsSubmenu)
                       ? "bg-primary text-primary-foreground gym-glow"
                       : "hover:bg-muted text-foreground hover:text-accent-foreground"
@@ -614,7 +664,7 @@ export function AdminLayout() {
                   <Icon size={20} className="flex-shrink-0" />
                   {!sidebarCollapsed && (
                     <>
-                      <span className="font-medium text-sm md:text-base flex-1">
+                      <span className="font-medium text-[15px] leading-tight flex-1">
                         {item.title}
                       </span>
                       {isReports && (
@@ -647,7 +697,7 @@ export function AdminLayout() {
                             navigate(subItem.path);
                             setSidebarOpen(false);
                           }}
-                          className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-left gym-transition ${
+                          className={`sidebar-row w-full flex items-center gap-3 px-4 rounded-lg text-left gym-transition ${
                             isSubActive
                               ? "bg-primary/10 text-primary font-medium"
                               : "hover:bg-muted text-foreground hover:text-accent-foreground"
@@ -666,16 +716,16 @@ export function AdminLayout() {
         </div>
 
         {receptionItems.length > 0 && (
-          <div className="pt-3 mt-3 border-t border-border">
+          <div className="pt-2 mt-2 border-t border-border">
             {sidebarCollapsed ? (
-              <div className="space-y-2">
+              <div>
                 {receptionItems.map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
                       key={item.path}
                       onClick={() => handleItemClick(item)}
-                      className={`w-full flex items-center justify-center px-2 py-3 rounded-lg gym-transition ${
+                      className={`sidebar-row w-full flex items-center justify-center px-2 rounded-lg gym-transition ${
                         isActivePath(item.path)
                           ? "bg-primary text-primary-foreground gym-glow"
                           : "hover:bg-muted text-foreground hover:text-accent-foreground"
@@ -692,10 +742,10 @@ export function AdminLayout() {
                 <button
                   onClick={toggleReception}
                   aria-expanded={mostrarRecepcion}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-left gym-transition hover:bg-muted text-muted-foreground hover:text-foreground"
+                  className="sidebar-row w-full flex items-center gap-3 px-4 rounded-lg text-left gym-transition hover:bg-muted text-muted-foreground hover:text-foreground"
                 >
                   <ConciergeBell size={18} className="flex-shrink-0" />
-                  <span className="text-xs font-semibold uppercase tracking-wider flex-1">
+                  <span className="text-xs font-semibold uppercase tracking-wide whitespace-nowrap flex-1">
                     Opciones de recepción
                   </span>
                   <ChevronDown
@@ -707,7 +757,7 @@ export function AdminLayout() {
                 </button>
 
                 {mostrarRecepcion && (
-                  <div className="mt-1 space-y-1 animate-in fade-in slide-in-from-top-1 duration-200">
+                  <div className="animate-in fade-in slide-in-from-top-1 duration-200">
                     {receptionItems.map((item) => {
                       const Icon = item.icon;
                       const isActive = isActivePath(item.path);
@@ -715,14 +765,14 @@ export function AdminLayout() {
                         <button
                           key={item.path}
                           onClick={() => handleItemClick(item)}
-                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left gym-transition ${
+                          className={`sidebar-row w-full flex items-center gap-3 px-4 rounded-lg text-left gym-transition ${
                             isActive
                               ? "bg-primary text-primary-foreground gym-glow"
                               : "hover:bg-muted text-foreground hover:text-accent-foreground"
                           }`}
                         >
                           <Icon size={20} className="flex-shrink-0" />
-                          <span className="font-medium text-sm md:text-base flex-1">
+                          <span className="font-medium text-[15px] leading-tight flex-1">
                             {item.title}
                           </span>
                         </button>
@@ -738,26 +788,19 @@ export function AdminLayout() {
 
       {!sidebarCollapsed && (
         <>
-          <div className="p-4 border-t border-border space-y-3">
-            <div className="space-y-1">
-              <Button
-                variant="outline"
-                className="w-full justify-start group hover:bg-accent"
-                onClick={handleWhatsAppClick}
-              >
-                <Phone size={16} className="mr-2" />
-                <div className="flex-1 text-left">
-                  <div className="font-medium">Contactar Soporte</div>
-                  <div className="text-xs text-muted-foreground group-hover:text-black">
-                    +591 67461937
-                  </div>
-                </div>
-              </Button>
-            </div>
-          </div>
-
-          <div className="p-4 border-t border-border">
-            <p className="text-xs text-muted-foreground text-center">
+          <div className="px-3 py-2 border-t border-border">
+            <Button
+              variant="outline"
+              className="w-full justify-start group hover:bg-accent"
+              onClick={handleWhatsAppClick}
+            >
+              <Phone size={16} className="mr-2" />
+              <span className="font-medium">Soporte</span>
+              <span className="ml-auto text-xs text-muted-foreground group-hover:text-black">
+                +591 67461937
+              </span>
+            </Button>
+            <p className="mt-1.5 text-[11px] text-muted-foreground text-center">
               Realizado por SPIDERLABS SYSTEMS S.R.L.
             </p>
           </div>
@@ -897,6 +940,20 @@ export function AdminLayout() {
                     <KeyRound size={16} />
                     Cambiar Contraseña
                   </button>
+                  {canUseFingerprint && (
+                    <button
+                      onClick={() => {
+                        cambiarLector(!lectorDesactivado);
+                        setUserMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-left text-foreground hover:bg-muted transition-colors"
+                    >
+                      <Fingerprint size={16} className="flex-shrink-0" />
+                      {lectorDesactivado
+                        ? "Activar lector de huella"
+                        : "Desactivar lector de huella"}
+                    </button>
+                  )}
                   <hr className="my-1 border-border" />
                   <button
                     onClick={handleLogout}
@@ -984,10 +1041,10 @@ export function AdminLayout() {
       <div className="flex">
         <aside
           className={`fixed left-0 top-0 h-screen bg-card/95 backdrop-blur-sm border-r border-border overflow-hidden hidden lg:flex flex-col shadow-lg z-40 transition-all duration-300 ${
-            sidebarCollapsed ? "w-16" : "w-64"
+            sidebarCollapsed ? "w-16" : "w-72"
           }`}
         >
-          <SidebarContent />
+          {renderSidebar()}
         </aside>
 
         {sidebarOpen && (
@@ -996,16 +1053,16 @@ export function AdminLayout() {
               className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"
               onClick={() => setSidebarOpen(false)}
             />
-            <aside className="fixed top-[73px] left-0 w-64 h-[calc(100vh-73px)] bg-card border-r border-border overflow-y-auto z-50 lg:hidden flex flex-col shadow-xl animate-in slide-in-from-left-2 duration-200">
-              <SidebarContent />
+            <aside className="fixed top-[73px] left-0 w-72 h-[calc(100vh-73px)] bg-card border-r border-border overflow-y-auto z-50 lg:hidden flex flex-col shadow-xl animate-in slide-in-from-left-2 duration-200">
+              {renderSidebar()}
             </aside>
           </>
         )}
 
         <main
           className={`flex-1 pt-[73px] p-4 md:p-6 min-w-0 overflow-y-auto transition-all duration-300 ${
-            sidebarOpen ? "ml-64" : "ml-0"
-          } ${sidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}
+            sidebarOpen ? "ml-72" : "ml-0"
+          } ${sidebarCollapsed ? "lg:ml-16" : "lg:ml-72"}`}
         >
           <div className="pt-4 md:pt-6">
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -1053,9 +1110,9 @@ export function AdminLayout() {
       )}
 
       {/* ✅ Botón de reconexión: SOLO si el hook está activo (no pausado) y no disponible */}
-      {!isMobile && !fingerprintPaused && isUnavailable && (
+      {!isMobile && !fingerprintPaused && !lectorDesactivado && isUnavailable && (
         <div
-          className={`fixed right-4 sm:right-6 z-[100] transition-all duration-500 ease-in-out ${
+          className={`fixed right-4 sm:right-6 z-[100] flex items-center gap-2 transition-all duration-500 ease-in-out ${
             hasActiveToast ? "top-[150px]" : "top-[85px]"
           }`}
         >
@@ -1066,6 +1123,16 @@ export function AdminLayout() {
           >
             <RefreshCw size={18} className="animate-pulse" />
             Reconectar Lector de Huella
+          </Button>
+          <Button
+            variant="destructive"
+            size="icon"
+            className="shadow-2xl border-2 border-red-400/50"
+            onClick={() => cambiarLector(true)}
+            title="Esta PC no tiene lector: cerrar"
+            aria-label="Cerrar aviso y desactivar el lector en esta PC"
+          >
+            <X size={18} />
           </Button>
         </div>
       )}
@@ -1116,22 +1183,10 @@ export function AdminLayout() {
         )}
 
       <style>{`
-        .custom-scrollbar {
-          scrollbar-width: thin;
-          scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--card));
-        }
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: hsl(var(--card));
-          border-radius: 3px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: hsl(var(--muted-foreground) / 0.3);
-          border-radius: 3px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: hsl(var(--muted-foreground) / 0.5);
-        }
+        /* Altura según la pantalla, para que el menú entre sin desplazarse */
+        .sidebar-row { min-height: clamp(32px, 4.7vh, 44px); }
+        .sidebar-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .sidebar-scroll::-webkit-scrollbar { display: none; }
         @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
         @keyframes slide-in-from-top-4 {
           from { transform: translateY(-1rem); opacity: 0; }
@@ -1150,9 +1205,6 @@ export function AdminLayout() {
         .slide-in-from-top-4 { animation-name: slide-in-from-top-4; }
         .slide-in-from-left-2 { animation-name: slide-in-from-left-2; }
         .slide-in-from-bottom-4 { animation-name: slide-in-from-bottom-4; }
-        @media (max-width: 1024px) {
-          .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        }
         @media (max-width: 1023px) {
           main { margin-left: 0 !important; width: 100%; }
         }

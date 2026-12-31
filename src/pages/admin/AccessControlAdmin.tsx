@@ -56,11 +56,12 @@ export function AccessControlAdmin() {
   const [loadingButtons, setLoadingButtons] = useState<Record<string, boolean>>(
     {},
   );
-  const [showDeudaDialog, setShowDeudaDialog] = useState(false);
-  const [deudaInfo, setDeudaInfo] = useState<{
+  // Aviso naranja al registrar el ingreso: deuda y/o membresía por vencer
+  const [showAvisoDialog, setShowAvisoDialog] = useState(false);
+  const [aviso, setAviso] = useState<{
     memberName: string;
-    montoPendiente: number;
-    servicioNombre: string;
+    deuda: ClientAccessResponse["deudaInfo"] | null;
+    porVencer: ClientAccessResponse["porVencer"];
   } | null>(null);
   const [showSubscriptionDetails, setShowSubscriptionDetails] = useState(false);
   const [selectedMemberForDetails, setSelectedMemberForDetails] =
@@ -476,14 +477,15 @@ export function AccessControlAdmin() {
             description: `${member.name} - ${service.name}. ${result.message}`,
           });
 
-          if (result.tieneDeuda && result.deudaInfo) {
-            setDeudaInfo({
+          const deuda = result.tieneDeuda ? result.deudaInfo : null;
+          if (deuda || result.porVencer) {
+            setAviso({
               memberName: member.name,
-              montoPendiente: result.deudaInfo.montoPendiente,
-              servicioNombre: result.deudaInfo.servicioNombre,
+              deuda,
+              porVencer: result.porVencer,
             });
             setTimeout(() => {
-              setShowDeudaDialog(true);
+              setShowAvisoDialog(true);
             }, 500);
           }
         } else {
@@ -764,8 +766,8 @@ export function AccessControlAdmin() {
                                   key={service.id}
                                   className={
                                     isServiceExpired(service)
-                                      ? "text-rose-700 dark:text-rose-400 line-through"
-                                      : "text-yellow-600 dark:text-yellow-400"
+                                      ? "text-muted-foreground line-through"
+                                      : "text-foreground"
                                   }
                                 >
                                   {service.name}: {displayVisits(service)}{" "}
@@ -837,8 +839,8 @@ export function AccessControlAdmin() {
                                     size="sm"
                                     className={`text-xs ${
                                       isExpired
-                                        ? "bg-rose-600 hover:bg-rose-700 text-white"
-                                        : "bg-yellow-500 hover:bg-yellow-600 text-black"
+                                        ? "bg-muted hover:bg-muted/80 text-muted-foreground"
+                                        : "bg-primary hover:bg-primary/90 text-primary-foreground"
                                     }`}
                                     variant="default"
                                     onClick={() =>
@@ -849,7 +851,7 @@ export function AccessControlAdmin() {
                                     <Plus className="h-3 w-3 mr-1" />
                                     {isLoading
                                       ? "Procesando..."
-                                      : `${service.name} (${displayVisits(service)})`}
+                                      : `${service.name} (${isExpired ? "Vencido" : displayVisits(service)})`}
                                   </Button>
                                 );
                               })}
@@ -1213,40 +1215,58 @@ export function AccessControlAdmin() {
         </CardContent>
       </Card>
 
-      <AlertDialog open={showDeudaDialog} onOpenChange={setShowDeudaDialog}>
+      <AlertDialog open={showAvisoDialog} onOpenChange={setShowAvisoDialog}>
         <AlertDialogContent className="max-w-[90vw] sm:max-w-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-amber-600 text-base md:text-lg">
+            <AlertDialogTitle className="flex items-center gap-2 text-orange-500 text-base md:text-lg">
               <AlertTriangle className="h-5 w-5 flex-shrink-0" />
-              Cliente con Deuda Pendiente
+              {aviso?.deuda && aviso?.porVencer
+                ? "Deuda pendiente y membresía por vencer"
+                : aviso?.deuda
+                  ? "Cliente con Deuda Pendiente"
+                  : "Membresía por vencer"}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm md:text-base">
-              {deudaInfo && (
-                <div className="space-y-3">
-                  <p>
-                    El cliente <strong>"{deudaInfo.memberName}"</strong> tiene
-                    una deuda pendiente de:
-                  </p>
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 md:p-4">
-                    <p className="text-center text-xl md:text-2xl font-bold text-amber-700">
-                      {deudaInfo.montoPendiente.toFixed(2)} Bs.
+            <AlertDialogDescription asChild>
+              <div className="text-sm md:text-base text-muted-foreground space-y-3">
+                <p>
+                  Cliente: <strong>{aviso?.memberName}</strong>
+                </p>
+                {aviso?.deuda && (
+                  <div className="bg-orange-500/10 border border-orange-500/40 rounded-lg p-3 md:p-4 text-center">
+                    <p className="text-xl md:text-2xl font-bold text-orange-500">
+                      Debe {aviso.deuda.montoPendiente.toFixed(2)} Bs.
                     </p>
-                    <p className="text-center text-xs md:text-sm text-amber-600 mt-2">
+                    <p className="text-xs md:text-sm mt-2">
                       Por el servicio:{" "}
-                      <strong>{deudaInfo.servicioNombre}</strong>
+                      <strong>{aviso.deuda.servicioNombre}</strong>
                     </p>
                   </div>
-                  <p className="text-xs md:text-sm text-muted-foreground mt-2">
-                    Recuerde informar al cliente sobre su deuda pendiente.
-                  </p>
-                </div>
-              )}
+                )}
+                {aviso?.porVencer && (
+                  <div className="bg-orange-500/10 border border-orange-500/40 rounded-lg p-3 md:p-4 text-center">
+                    <p className="text-xl md:text-2xl font-bold text-orange-500 first-letter:uppercase">
+                      {AccessApi.textoVencimiento(aviso.porVencer.dias)}
+                    </p>
+                    <p className="text-xs md:text-sm mt-2">
+                      <strong>{aviso.porVencer.servicioNombre}</strong>, hasta
+                      el{" "}
+                      {aviso.porVencer.fechaVencimiento
+                        .split("-")
+                        .reverse()
+                        .join("/")}
+                    </p>
+                  </div>
+                )}
+                <p className="text-xs md:text-sm">
+                  Recuerde informar al cliente.
+                </p>
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction
-              onClick={() => setShowDeudaDialog(false)}
-              className="bg-amber-600 hover:bg-amber-700 text-white"
+              onClick={() => setShowAvisoDialog(false)}
+              className="bg-orange-500 hover:bg-orange-600 text-black"
             >
               Aceptar
             </AlertDialogAction>

@@ -124,6 +124,11 @@ export interface ClientAccessResponse {
     montoTotal: number;
     servicioNombre: string;
   };
+  porVencer?: {
+    dias: number;
+    fechaVencimiento: string;
+    servicioNombre: string;
+  } | null;
   log?: AccessLog;
 }
 
@@ -163,6 +168,11 @@ export interface FingerprintAccessResponse {
   deudaInfo?: {
     montoPendiente: number;
     montoTotal: number;
+    servicioNombre: string;
+  } | null;
+  porVencer?: {
+    dias: number;
+    fechaVencimiento: string;
     servicioNombre: string;
   } | null;
   remainingVisits?: number | null;
@@ -572,3 +582,7 @@ export const registerEmployeeCheckOut = async (
     );
   }
 };
+
+// "vence hoy" / "vence mañana" / "vence en 2 días"
+export const textoVencimiento = (dias: number) =>
+  dias <= 0 ? "vence hoy" : dias === 1 ? "vence mañana" : `vence en ${dias} días`;

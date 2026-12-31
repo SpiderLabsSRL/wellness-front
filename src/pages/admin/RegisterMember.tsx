@@ -300,6 +300,8 @@ export function RegisterMember() {
   const [qrAmount, setQrAmount] = useState(0);
   const [pagoPlazos, setPagoPlazos] = useState(false);
   const [montoEntregado, setMontoEntregado] = useState(0);
+  // Empieza vacío: el monto lo escribe quien cobra
+  const [entregadoVacio, setEntregadoVacio] = useState(true);
   const [montoPendiente, setMontoPendiente] = useState(0);
   const [activeSubscriptions, setActiveSubscriptions] = useState<
     ActiveSubscription[]
@@ -1427,6 +1429,7 @@ export function RegisterMember() {
     if (!cashRegisterOpen) return true;
     if (discountAmount > 0 && !discountReason.trim()) return true;
     if (!paymentMethod) return true;
+    if (pagoPlazos && entregadoVacio) return true;
 
     if (hasServicesRequiringPersons && totalPersonsSelected === 0) return true;
 
@@ -2220,7 +2223,17 @@ export function RegisterMember() {
                       role="switch"
                       id="pagoPlazos"
                       checked={pagoPlazos}
-                      onChange={(e) => setPagoPlazos(e.target.checked)}
+                      onChange={(e) => {
+                        setPagoPlazos(e.target.checked);
+                        if (e.target.checked) {
+                          setMontoEntregado(0);
+                          setEntregadoVacio(true);
+                        }
+                        if (paymentMethod === "mixto") {
+                          setCashAmount(0);
+                          setQrAmount(0);
+                        }
+                      }}
                       disabled={!cashRegisterOpen}
                       className="peer sr-only"
                     />
@@ -2239,14 +2252,24 @@ export function RegisterMember() {
                         type="number"
                         min="0"
                         max={total}
-                        value={montoEntregado || ""}
-                        onChange={(e) =>
+                        value={entregadoVacio ? "" : montoEntregado}
+                        placeholder="Escribe el monto"
+                        onChange={(e) => {
+                          setEntregadoVacio(e.target.value === "");
                           setMontoEntregado(
-                            Math.min(total, parseFloat(e.target.value) || 0)
-                          )
-                        }
+                            Math.max(
+                              0,
+                              Math.min(total, parseFloat(e.target.value) || 0)
+                            )
+                          );
+                        }}
                         className="mt-1"
                       />
+                      {entregadoVacio && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Si no deja nada ahora, escribe 0.
+                        </p>
+                      )}
                     </div>
                     <div>
                       <Label className="text-sm text-foreground">
