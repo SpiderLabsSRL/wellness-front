@@ -385,6 +385,11 @@ export function AdminLayout() {
           break;
         }
         case "requires_selection": {
+          // Ya en Control de Acceso: sus servicios aparecen ahí mismo, sin aviso
+          if (window.location.pathname === "/admin/access") {
+            navigate(`/admin/access?search=${encodeURIComponent(ci)}`);
+            break;
+          }
           toast({
             title: "⚠️ Varios servicios activos",
             description: (

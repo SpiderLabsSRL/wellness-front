@@ -53,7 +53,7 @@ interface ExtendedProductRequest {
   precioCompra?: number;
   codigoBarras?: string;
   stockMinimoPorSucursal?: { [sucursalId: string]: number | null };
-  imagen?: string;
+  imagen?: string | null;
   mostrarEnLanding?: boolean;
 }
 
@@ -412,12 +412,15 @@ export function Products() {
   // ============================================
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Permite volver a elegir el mismo archivo
+    e.target.value = "";
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
+    // Se reduce a 400 px antes de enviarla: las fotos de celular también sirven
+    if (file.size > 20 * 1024 * 1024) {
       toast({
         title: "Error",
-        description: "La imagen no puede ser mayor a 2MB",
+        description: "La imagen no puede ser mayor a 20MB",
         variant: "destructive",
       });
       return;
@@ -607,7 +610,8 @@ export function Products() {
         Object.keys(stockMinimoPorSucursal).length > 0
           ? stockMinimoPorSucursal
           : undefined,
-      imagen: formData.imagen || undefined,
+      // null = sin foto; así el back sabe que se quitó
+      imagen: formData.imagen,
       mostrarEnLanding: formData.mostrarEnLanding,
     };
 
@@ -1065,7 +1069,7 @@ export function Products() {
                         {imagenPreview ? "Cambiar imagen" : "Subir imagen"}
                       </Button>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Formatos: JPG, PNG, WebP. Máx 2MB
+                        Formatos: JPG, PNG, WebP. Máx 20MB
                       </p>
                     </div>
                   </div>

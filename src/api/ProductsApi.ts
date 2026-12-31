@@ -51,7 +51,7 @@ export interface ProductRequest {
   sucursales: string[];
   stockPorSucursal: { [sucursalId: string]: number | null };
   sinStock: boolean;
-  imagen?: string;
+  imagen?: string | null;
   mostrarEnLanding?: boolean;
 }
 

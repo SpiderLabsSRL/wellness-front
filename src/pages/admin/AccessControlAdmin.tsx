@@ -32,6 +32,7 @@ import {
   ChevronLeft,
   ChevronRight,
   History,
+  X,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import * as AccessApi from "@/api/AccessApi";
@@ -43,6 +44,13 @@ import { AccessHistoryDialog } from "./AccessHistoryDialog";
 import { useNavigate, useLocation } from "react-router-dom";
 
 const PAGE_SIZE = 50;
+
+// Clientes que marcaron huella y esperan que se elija su servicio. Se guardan
+// fuera del componente para no perderlos al ir a otra pantalla y volver.
+let pendientesGuardados: { clave: string; clientes: ApiMember[] } = {
+  clave: "",
+  clientes: [],
+};
 
 export function AccessControlAdmin() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -86,15 +94,58 @@ export function AccessControlAdmin() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // ✅ NUEVO: Detectar si venimos de un clic en el toast de "Múltiples servicios"
+  const clavePendientes = `${user?.idusuario}-${user?.idsucursal}`;
+  const [porElegir, setPorElegir] = useState<ApiMember[]>(() =>
+    pendientesGuardados.clave === clavePendientes
+      ? pendientesGuardados.clientes
+      : [],
+  );
+  useEffect(() => {
+    pendientesGuardados = { clave: clavePendientes, clientes: porElegir };
+  }, [clavePendientes, porElegir]);
+
+  const quitarPorElegir = (id: string) =>
+    setPorElegir((prev) => prev.filter((m) => m.id !== id));
+
+  // Se suma a los que ya esperan: otra huella no borra una elección pendiente
+  const agregarPorElegir = async (ci: string) => {
+    try {
+      const encontrados = await AccessApi.searchMembers(
+        ci,
+        "client",
+        user?.idsucursal,
+      );
+      const cliente = encontrados.find(
+        (m) => m.ci?.trim().toUpperCase() === ci.trim().toUpperCase(),
+      );
+      if (!cliente) throw new Error("No se encontró al cliente de la huella");
+      setPorElegir((prev) =>
+        prev.some((m) => m.id === cliente.id)
+          ? prev.map((m) => (m.id === cliente.id ? cliente : m))
+          : [...prev, cliente],
+      );
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Huella de un cliente con varios servicios: desde el aviso o, si ya se está
+  // en esta vista, directo. Se muestran sus servicios para elegir uno.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const searchCi = params.get("search");
     if (searchCi) {
-      setSearchTerm(searchCi);
+      agregarPorElegir(searchCi);
+      setShowHistory(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
       // Limpiamos la URL para que no quede el parámetro colgado si recarga
       navigate(location.pathname, { replace: true });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search, navigate, location.pathname]);
 
   useEffect(() => {
@@ -424,7 +475,11 @@ export function AccessControlAdmin() {
     }
   };
 
-  const handleRegisterAccess = async (member: ApiMember, service?: any) => {
+  const handleRegisterAccess = async (
+    member: ApiMember,
+    service?: any,
+    desdePorElegir = false,
+  ) => {
     if (member.memberType === "client") {
       if (!service) {
         toast({
@@ -457,6 +512,7 @@ export function AccessControlAdmin() {
           );
 
         if (result.success) {
+          quitarPorElegir(member.id);
           setMembers((prev) =>
             prev.map((m) =>
               m.id === member.id
@@ -517,6 +573,8 @@ export function AccessControlAdmin() {
       });
     }
 
+    // Lo que se esté buscando a mano no se borra
+    if (desdePorElegir) return;
     setSelectedMember(null);
     setSearchTerm("");
   };
@@ -638,6 +696,68 @@ export function AccessControlAdmin() {
           </CardTitle>
         </CardHeader>
         <CardContent className="px-3 md:px-6">
+          {porElegir.length > 0 && (
+            <div
+              role="alert"
+              className="mb-4 md:mb-6 rounded-lg border-2 border-orange-500 bg-orange-500/10 p-3 md:p-4"
+            >
+              <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-orange-500">
+                <Fingerprint className="h-5 w-5 flex-shrink-0 animate-pulse motion-reduce:animate-none" />
+                Falta marcar: elige el servicio
+                {porElegir.length > 1 && ` (${porElegir.length} clientes)`}
+              </h3>
+              <div className="space-y-2">
+                {porElegir.map((member) => (
+                  <div
+                    key={member.id}
+                    className="flex flex-col gap-3 rounded-md border border-orange-500/40 bg-background p-3 animate-in fade-in slide-in-from-top-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-base font-semibold md:text-lg">
+                        {member.name}
+                      </div>
+                      <div className="text-xs text-muted-foreground md:text-sm">
+                        CI: {member.ci}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                      {member.services
+                        .filter((service) => !isServiceExpired(service))
+                        .map((service) => {
+                          const cargando = isButtonLoading(
+                            `access-${member.id}-${service.id}`,
+                          );
+                          return (
+                            <Button
+                              key={service.id}
+                              onClick={() =>
+                                handleRegisterAccess(member, service, true)
+                              }
+                              disabled={cargando}
+                            >
+                              <Plus className="mr-1 h-4 w-4" />
+                              {cargando
+                                ? "Procesando..."
+                                : `${service.name} (${displayVisits(service)})`}
+                            </Button>
+                          );
+                        })}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => quitarPorElegir(member.id)}
+                        title="Quitar sin marcar el ingreso"
+                        aria-label={`Quitar a ${member.name} sin marcar el ingreso`}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-col gap-3 mb-4 md:mb-6">
             <div className="relative w-full">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />

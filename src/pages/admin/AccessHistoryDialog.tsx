@@ -16,6 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -33,6 +40,7 @@ import {
 } from "lucide-react";
 import * as AccessApi from "@/api/AccessApi";
 import { useUser } from "@/contexts/UserContext";
+import { useSucursales } from "@/hooks/useSucursales";
 import { AccessLog, AccessHistoryResponse } from "@/api/AccessApi";
 
 const PAGE_SIZE = 50;
@@ -84,6 +92,7 @@ export function AccessHistoryDialog({
   const [hasta, setHasta] = useState(() => toYMD(new Date()));
   const { user } = useUser();
   const esAdmin = user?.rol === "admin";
+  const { unica: sucursalUnica } = useSucursales();
   const [sucursal, setSucursal] = useState<string>(sucursalActiva);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<AccessHistoryResponse | null>(null);
@@ -175,34 +184,76 @@ export function AccessHistoryDialog({
             />
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ["hoy", "Hoy"],
-                ["ayer", "Ayer"],
-                ["7dias", "Últimos 7 días"],
-                ["30dias", "Últimos 30 días"],
-                ["personalizado", "Fechas"],
-              ] as [RangoRapido, string][]
-            ).map(([valor, texto]) => (
-              <Button
-                key={valor}
-                size="sm"
-                variant={rango === valor ? "default" : "outline"}
-                className="h-8 text-xs"
-                onClick={() => cambiarRango(valor)}
+          <div className="grid grid-cols-2 gap-3 md:grid-flow-col md:auto-cols-fr md:grid-cols-none">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Período</Label>
+              <Select
+                value={rango}
+                onValueChange={(v) => cambiarRango(v as RangoRapido)}
               >
-                {texto}
-              </Button>
-            ))}
+                <SelectTrigger className="h-9 w-full text-sm" aria-label="Período">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="hoy">Hoy</SelectItem>
+                  <SelectItem value="ayer">Ayer</SelectItem>
+                  <SelectItem value="7dias">Últimos 7 días</SelectItem>
+                  <SelectItem value="30dias">Últimos 30 días</SelectItem>
+                  <SelectItem value="personalizado">Elegir fechas</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {esAdmin && !sucursalUnica && (
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">Sucursal</Label>
+                <SucursalFiltro
+                  value={sucursal}
+                  onChange={setSucursal}
+                  className="h-9 w-full text-sm"
+                />
+              </div>
+            )}
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Tipo</Label>
+              <Select
+                value={typeFilter}
+                onValueChange={(v) => setTypeFilter(v as TypeFilter)}
+              >
+                <SelectTrigger className="h-9 w-full text-sm" aria-label="Tipo">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="client">Clientes</SelectItem>
+                  <SelectItem value="employee">Empleados</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Estado</Label>
+              <Select
+                value={statusFilter}
+                onValueChange={(v) => setStatusFilter(v as StatusFilter)}
+              >
+                <SelectTrigger className="h-9 w-full text-sm" aria-label="Estado">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="success">Exitosos</SelectItem>
+                  <SelectItem value="denied">Rechazados</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {rango === "personalizado" && (
-            <div className="grid grid-cols-2 gap-2 max-w-md">
+            <div className="grid grid-cols-2 gap-3 max-w-md">
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">Desde</Label>
                 <Input
                   type="date"
+                  className="h-9"
                   value={desde}
                   max={toYMD(new Date())}
                   onChange={(e) => setDesde(e.target.value)}
@@ -212,6 +263,7 @@ export function AccessHistoryDialog({
                 <Label className="text-xs text-muted-foreground">Hasta</Label>
                 <Input
                   type="date"
+                  className="h-9"
                   value={hasta}
                   max={toYMD(new Date())}
                   onChange={(e) => setHasta(e.target.value)}
@@ -219,50 +271,6 @@ export function AccessHistoryDialog({
               </div>
             </div>
           )}
-
-          <div className="flex flex-wrap gap-3">
-            {esAdmin && (
-              <SucursalFiltro value={sucursal} onChange={setSucursal} />
-            )}
-            <div className="flex gap-1.5">
-              {(
-                [
-                  ["all", "Todos"],
-                  ["client", "Clientes"],
-                  ["employee", "Empleados"],
-                ] as [TypeFilter, string][]
-              ).map(([valor, texto]) => (
-                <Button
-                  key={valor}
-                  size="sm"
-                  variant={typeFilter === valor ? "default" : "outline"}
-                  className="h-8 text-xs"
-                  onClick={() => setTypeFilter(valor)}
-                >
-                  {texto}
-                </Button>
-              ))}
-            </div>
-            <div className="flex gap-1.5">
-              {(
-                [
-                  ["all", "Todos los estados"],
-                  ["success", "Exitosos"],
-                  ["denied", "Rechazados"],
-                ] as [StatusFilter, string][]
-              ).map(([valor, texto]) => (
-                <Button
-                  key={valor}
-                  size="sm"
-                  variant={statusFilter === valor ? "default" : "outline"}
-                  className="h-8 text-xs"
-                  onClick={() => setStatusFilter(valor)}
-                >
-                  {texto}
-                </Button>
-              ))}
-            </div>
-          </div>
 
           <div className="text-xs text-muted-foreground flex items-center gap-2">
             {isLoading && <Loader2 className="h-3 w-3 animate-spin" />}
@@ -303,7 +311,7 @@ export function AccessHistoryDialog({
                         key={log.id}
                         className={
                           log.status === "denied"
-                            ? "bg-rose-50 dark:bg-rose-950/40"
+                            ? "bg-rose-950/60 hover:bg-rose-950/80 text-white"
                             : ""
                         }
                       >
@@ -376,7 +384,7 @@ export function AccessHistoryDialog({
                     key={log.id}
                     className={`p-3 ${
                       log.status === "denied"
-                        ? "bg-rose-50 dark:bg-rose-950/40"
+                        ? "bg-rose-950/60 text-white"
                         : ""
                     }`}
                   >
